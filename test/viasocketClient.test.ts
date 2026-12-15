@@ -7,6 +7,7 @@ import {
   createViasocketClient,
 } from '../src/viasocket/viasocketClient.js'
 
+import { parseTopPlugs } from '../src/viasocket/analytics.js'
 const ORG = '4160'
 const TOKEN = 'test-token-value-123456'
 
@@ -164,5 +165,23 @@ describe('requests', () => {
     const client = makeClient(fetchImpl as unknown as typeof fetch, { getToken: () => undefined })
     await expect(client.get('/oauth/v1/me')).rejects.toThrow('VIASOCKET_AGENT_TOKEN is not set')
     expect(fetchImpl).not.toHaveBeenCalled()
+  })
+})
+
+describe('parseTopPlugs envelopes', () => {
+  const row = { rowid: 'rowk7lb9w', name: 'Airtable', status: 'published', total_count: '10', failed_count: 2 }
+  it('reads the documented data.data array and other nestings', () => {
+    expect(parseTopPlugs({ data: { data: [row] } })[0]).toMatchObject({ rowid: 'rowk7lb9w', total_count: 10, failed_count: 2 })
+    expect(parseTopPlugs({ data: [row] })).toHaveLength(1)
+    expect(parseTopPlugs({ data: { data: { rows: [row] } } })).toHaveLength(1)
+    expect(parseTopPlugs([row])).toHaveLength(1)
+  })
+  it('names the shape, never values, when there are no rows', () => {
+    expect(() => parseTopPlugs({ data: { data: { message: 'secret-value' } } })).toThrow(/data: \{data: \{message: string\}\}/)
+    try {
+      parseTopPlugs({ success: false, error: 'secret-value' })
+    } catch (e) {
+      expect(String(e)).not.toContain('secret-value')
+    }
   })
 })

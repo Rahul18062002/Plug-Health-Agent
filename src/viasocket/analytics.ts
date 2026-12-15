@@ -77,9 +77,37 @@ function inner(body: unknown): unknown {
   return (outer as { data?: unknown } | undefined)?.data
 }
 
+/** Key names and value types only (never values), to the given depth: safe to put in an error message. */
+export function describeShape(v: unknown, depth = 3): string {
+  if (Array.isArray(v)) return v.length === 0 ? 'array(0)' : `array(${v.length})<${depth > 0 ? describeShape(v[0], depth - 1) : '…'}>`
+  if (v === null) return 'null'
+  if (typeof v !== 'object') return typeof v
+  if (depth <= 0) return 'object'
+  return `{${Object.entries(v as Record<string, unknown>)
+    .slice(0, 12)
+    .map(([k, x]) => `${k}: ${describeShape(x, depth - 1)}`)
+    .join(', ')}}`
+}
+
+/** The list of rows in an envelope: the documented `data.data` first, then any array of objects up to 4 levels down. */
+function findRows(body: unknown, depth = 4): Record<string, unknown>[] | null {
+  const documented = inner(body)
+  if (Array.isArray(documented)) return documented as Record<string, unknown>[]
+  const walk = (v: unknown, d: number): Record<string, unknown>[] | null => {
+    if (Array.isArray(v)) return v.every((x) => x && typeof x === 'object') ? (v as Record<string, unknown>[]) : null
+    if (!v || typeof v !== 'object' || d <= 0) return null
+    for (const x of Object.values(v as Record<string, unknown>)) {
+      const hit = walk(x, d - 1)
+      if (hit) return hit
+    }
+    return null
+  }
+  return walk(body, depth)
+}
+
 export function parseTopPlugs(body: unknown): TopPlug[] {
-  const rows = inner(body)
-  if (!Array.isArray(rows)) throw new Error('topPluginsByRunCount: unexpected response shape')
+  const rows = findRows(body)
+  if (!rows) throw new Error(`topPluginsByRunCount: unexpected response shape ${describeShape(body)}`)
   return rows.map((r: Record<string, unknown>) => ({
     rowid: str(r.rowid),
     name: str(r.name),
