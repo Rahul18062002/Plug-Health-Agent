@@ -1,0 +1,11 @@
+{
+  "$schema": "https://embarko.ai/schema/embarko.json",
+  "schedules": [
+    {
+      "cron": "0 9 * * *",
+      "path": "/tasks/daily-agent-run",
+      "timezone": "Asia/Kolkata",
+      "name": "Plug Health daily agent run"
+    }
+  ]
+}

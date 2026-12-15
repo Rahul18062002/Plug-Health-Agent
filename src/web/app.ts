@@ -18,9 +18,17 @@ export interface AppDeps {
   slack: Slack | null
   tools: ToolsDeps
   now?: () => Date
+  /** Shown on the dashboard when the startup check has not passed yet (for example, no agent token). */
+  setupNotice?: string | null
 }
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
+
+/** A request from this machine itself, not relayed by a proxy (behind a proxy every visitor arrives from loopback). */
+export function isLocalRequest(req: Request): boolean {
+  if (req.get('x-forwarded-for') || req.get('forwarded') || req.get('x-real-ip')) return false
+  return LOOPBACK.has(req.socket.remoteAddress ?? '')
+}
 
 export function createApp(deps: AppDeps): express.Express {
   const { env, repo } = deps
@@ -42,6 +50,18 @@ export function createApp(deps: AppDeps): express.Express {
     deps.runner.onWebhook(runId, req.body as AiWebhookBody).catch((e) => log.error(`Webhook for run ${runId} failed`, e))
   })
 
+  // The daily wake-up when the host runs schedules (Embarko calls it with Bearer CRON_SECRET at 09:00 IST).
+  app.get('/tasks/daily-agent-run', async (req, res) => {
+    if (!env.CRON_SECRET || !secretsMatch(req.get('authorization'), `Bearer ${env.CRON_SECRET}`)) return res.sendStatus(401)
+    if (!deps.runner) return res.status(503).send(deps.setupNotice ?? 'The agent is not configured')
+    try {
+      const run = await deps.runner.start({ date: yesterdayIST(now()), dryRun: false })
+      res.status(202).send(`Started agent run ${run.id} for ${run.date}`)
+    } catch (e) {
+      res.status(409).send(e instanceof Error ? e.message : String(e))
+    }
+  })
+
   // Basic auth for everything else when DASHBOARD_PASSWORD is set.
   app.use((req, res, next) => {
     if (!env.DASHBOARD_PASSWORD) return next()
@@ -54,7 +74,7 @@ export function createApp(deps: AppDeps): express.Express {
 
   /** Admin actions (start runs, Slack connect): need the dashboard password, or a local request. */
   const adminOnly = (req: Request, res: Response, next: NextFunction) => {
-    if (env.DASHBOARD_PASSWORD || LOOPBACK.has(req.socket.remoteAddress ?? '')) return next()
+    if (env.DASHBOARD_PASSWORD || isLocalRequest(req)) return next()
     res.status(403).send('Set DASHBOARD_PASSWORD to use this page from another machine.')
   }
 
@@ -101,6 +121,7 @@ export function createApp(deps: AppDeps): express.Express {
       page(
         'Overview',
         html`<h1>Plug health</h1><p class="muted">What the agent found on its last finished run. It decides what to check; open a run to see how it reasoned.</p>
+        ${deps.setupNotice ? html`<div class="card" style="border-color: var(--orange); margin-bottom: 12px"><b>Setup not finished.</b> ${deps.setupNotice}</div>` : ''}
         ${tiles}
         <h2>Findings of the last run</h2>${findingsTable(report)}
         <h2>Recent runs</h2>${runsTable(runs)}`,

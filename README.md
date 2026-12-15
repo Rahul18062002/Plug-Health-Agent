@@ -110,6 +110,21 @@ docker compose exec plug-health node dist/cli/eval.js --fixture=airtable-2026-12
 docker compose exec plug-health node dist/cli/liveTest.js
 ```
 
+### 4. Or host it on Embarko (no Docker)
+
+The app runs as-is on [Embarko](https://embarko.ai): it listens on `PORT` (0.0.0.0), keeps SQLite under `DATA_DIR`,
+and `embarko.json` declares the daily wake-up as an Embarko schedule (`GET /tasks/daily-agent-run` at 09:00
+Asia/Kolkata, checked with Embarko's `CRON_SECRET`); with `CRON_SECRET` set, no in-process timer runs.
+
+- Deploy: pack the folder without `node_modules`, `.git`, `.env*`, `dist`, `data` and the Docker files, and POST it to
+  `https://ship.embarko.ai/apps` with your Embarko key (see https://embarko.ai/docs/quickstart.md).
+- Secrets: in the Embarko dashboard, the app's **App setup** page (or the env-vars API). Set `PUBLIC_BASE_URL` to
+  `https://<app>.embarko.app`. Do not set `PORT`, `DATA_DIR` or `CRON_SECRET`: Embarko sets them.
+- Do **not** turn on Embarko's App Lock: a locked app refuses viaSocket's calls to `/tools/*` and the webhook. Use
+  `DASHBOARD_PASSWORD` instead.
+- Without `VIASOCKET_AGENT_TOKEN` the service starts in setup mode: the dashboard says what is missing and no run
+  starts. With a token that fails the org check it refuses to start.
+
 ## Commands
 
 | Command | What it does |

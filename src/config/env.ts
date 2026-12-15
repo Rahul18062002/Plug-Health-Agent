@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { z } from 'zod'
 
 /** Variables whose values are secrets: never logged, printed, returned or stored. */
@@ -8,6 +9,7 @@ export const SECRET_ENV_KEYS = [
   'TOOLS_SHARED_SECRET',
   'DASHBOARD_PASSWORD',
   'AI_WEBHOOK_SECRET',
+  'CRON_SECRET',
 ] as const
 
 const optionalString = z
@@ -31,11 +33,17 @@ const schema = z.object({
   DASHBOARD_PORT: z.coerce.number().int().positive().default(8080),
   DASHBOARD_PASSWORD: optionalString,
   TOP_PLUGS_LIMIT: z.coerce.number().int().positive().max(200).default(200),
-  DB_PATH: z.string().default('./data/plug-health.sqlite'),
+  DB_PATH: z.string().optional(),
+  /** Set by hosts like Embarko: a folder that survives redeploys. The database goes there when DB_PATH is unset. */
+  DATA_DIR: optionalString,
+  /** Set by hosts like Embarko: the port to listen on (wins over DASHBOARD_PORT). */
+  PORT: z.coerce.number().int().positive().optional(),
+  /** Set by Embarko for apps with schedules: the Bearer secret its scheduler sends to /tasks/*. */
+  CRON_SECRET: optionalString,
   TZ: z.string().default('Asia/Kolkata'),
 })
 
-export type Env = z.infer<typeof schema>
+export type Env = Omit<z.infer<typeof schema>, 'DB_PATH'> & { DB_PATH: string; LISTEN_PORT: number }
 
 /** Loads `.env` into process.env when the file exists (production uses the host's secret settings instead). */
 export function loadDotEnv(path = '.env'): void {
@@ -49,7 +57,12 @@ export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const problems = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
     throw new Error(`Invalid environment: ${problems}`)
   }
-  return parsed.data
+  const d = parsed.data
+  return {
+    ...d,
+    DB_PATH: d.DB_PATH ?? (d.DATA_DIR ? join(d.DATA_DIR, 'plug-health.sqlite') : './data/plug-health.sqlite'),
+    LISTEN_PORT: d.PORT ?? d.DASHBOARD_PORT,
+  }
 }
 
 export function requireValue<K extends keyof Env>(env: Env, key: K): NonNullable<Env[K]> {

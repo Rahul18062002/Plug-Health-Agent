@@ -8,7 +8,7 @@ import { createApp } from '../src/web/app.js'
 
 const fixture = loadFixture('airtable-2026-12')
 
-function setup(over: Record<string, string> = {}) {
+function setup(over: Record<string, string> = {}, extra: { setupNotice?: string; noRunner?: boolean } = {}) {
   const env = readEnv({
     VIASOCKET_ORG_ID: '4160',
     VIASOCKET_PROJECT_ID: 'proj64ddsUmr',
@@ -26,7 +26,8 @@ function setup(over: Record<string, string> = {}) {
   const app = createApp({
     env,
     repo,
-    runner,
+    runner: extra.noRunner ? null : runner,
+    setupNotice: extra.setupNotice ?? null,
     slack: null,
     tools: { repo, analyticsFor: () => createFixtureApi(fixture), slack: () => null, sharedSecret: 'tools-secret', maxToolCalls: 80, topPlugsLimit: 200 },
     now: () => new Date('2026-12-15T04:00:00Z'),
@@ -112,5 +113,43 @@ describe('dashboard and admin', () => {
     const { app } = setup()
     expect((await request(app).get('/connect-slack')).text).toContain('not configured')
     expect((await request(app).get('/connect-slack/token')).status).toBe(503)
+  })
+})
+
+describe('hosting (Embarko)', () => {
+  it('reads PORT over DASHBOARD_PORT and puts the database under DATA_DIR', () => {
+    const env = readEnv({ VIASOCKET_ORG_ID: '4160', VIASOCKET_PROJECT_ID: 'p', PORT: '3000', DASHBOARD_PORT: '8080', DATA_DIR: '/data' })
+    expect(env.LISTEN_PORT).toBe(3000)
+    expect(env.DB_PATH).toBe('/data/plug-health.sqlite')
+    const local = readEnv({ VIASOCKET_ORG_ID: '4160', VIASOCKET_PROJECT_ID: 'p' })
+    expect(local).toMatchObject({ LISTEN_PORT: 8080, DB_PATH: './data/plug-health.sqlite' })
+  })
+
+  it('the daily task needs Bearer CRON_SECRET and starts one run for yesterday', async () => {
+    const { app, runner } = setup({ CRON_SECRET: 'cron-secret-123' })
+    expect((await request(app).get('/tasks/daily-agent-run')).status).toBe(401)
+    expect((await request(app).get('/tasks/daily-agent-run').set('authorization', 'Bearer wrong')).status).toBe(401)
+    const ok = await request(app).get('/tasks/daily-agent-run').set('authorization', 'Bearer cron-secret-123')
+    expect(ok.status).toBe(202)
+    expect(ok.text).toMatch(/Started agent run \d+ for 2026-12-14/)
+    expect(runner.start).toHaveBeenCalledWith({ date: '2026-12-14', dryRun: false })
+  })
+
+  it('the daily task is refused when the host set no CRON_SECRET', async () => {
+    const { app } = setup()
+    expect((await request(app).get('/tasks/daily-agent-run').set('authorization', 'Bearer ')).status).toBe(401)
+  })
+
+  it('in setup mode the dashboard says what is missing and the daily task answers 503', async () => {
+    const { app } = setup({ CRON_SECRET: 'c' }, { setupNotice: 'VIASOCKET_AGENT_TOKEN is not set', noRunner: true })
+    expect((await request(app).get('/')).text).toContain('VIASOCKET_AGENT_TOKEN is not set')
+    expect((await request(app).get('/tasks/daily-agent-run').set('authorization', 'Bearer c')).status).toBe(503)
+  })
+
+  it('a request relayed by a proxy is never treated as local for admin pages', async () => {
+    const { app } = setup()
+    expect((await request(app).post('/admin/agent-run').send({})).status).toBe(200)
+    expect((await request(app).post('/admin/agent-run').set('x-forwarded-for', '203.0.113.9').send({})).status).toBe(403)
+    expect((await request(app).get('/connect-slack').set('x-forwarded-for', '203.0.113.9')).status).toBe(403)
   })
 })

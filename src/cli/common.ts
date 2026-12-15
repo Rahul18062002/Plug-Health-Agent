@@ -17,13 +17,13 @@ export async function admin<T>(env: Env, method: 'GET' | 'POST', path: string, b
   if (env.DASHBOARD_PASSWORD) headers.authorization = `Basic ${Buffer.from(`admin:${env.DASHBOARD_PASSWORD}`).toString('base64')}`
   let res: Response
   try {
-    res = await fetch(`http://127.0.0.1:${env.DASHBOARD_PORT}${path}`, {
+    res = await fetch(`http://127.0.0.1:${env.LISTEN_PORT}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new Error(`The service is not running on port ${env.DASHBOARD_PORT}. Start it first (npm start, or docker compose up -d).`)
+    throw new Error(`The service is not running on port ${env.LISTEN_PORT}. Start it first (npm start, or docker compose up -d).`)
   }
   const json = (await res.json().catch(() => ({}))) as T & { error?: string }
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`)
