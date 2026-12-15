@@ -185,3 +185,20 @@ describe('parseTopPlugs envelopes', () => {
     }
   })
 })
+
+describe('real topPluginsByRunCount reply', () => {
+  it('reads { success, message, data: [ … ], isCached } (data is the list itself)', () => {
+    const body = {
+      success: true,
+      message: 'Successfully get the plugin analytics',
+      data: [
+        { name: 'Slack', iconurl: 'x', status: 'published', orgid: '4160', rowid: 'rowbu58rc', audience: 'Public', total_count: 854263, failed_count: 81371 },
+        { name: 'Reddit', iconurl: 'x', status: 'unpublished', orgid: '4160', rowid: 'row1oiz24f1g', audience: 'Public', total_count: 1733, failed_count: 1733 },
+      ],
+      isCached: false,
+    }
+    const plugs = parseTopPlugs(body)
+    expect(plugs).toHaveLength(2)
+    expect(plugs[0]).toEqual({ rowid: 'rowbu58rc', name: 'Slack', status: 'published', total_count: 854263, failed_count: 81371 })
+  })
+})

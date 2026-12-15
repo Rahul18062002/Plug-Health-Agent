@@ -74,7 +74,9 @@ const strOrNull = (v: unknown): string | null => (v === null || v === undefined 
 /** Unwraps viaSocket's `{ success, message, data: { data } }` envelope. */
 function inner(body: unknown): unknown {
   const outer = (body as { data?: unknown } | undefined)?.data
-  return (outer as { data?: unknown } | undefined)?.data
+  // Some endpoints answer `{ data: { data: … } }`, others (topPluginsByRunCount) `{ data: [ … ] }`.
+  if (outer && typeof outer === 'object' && !Array.isArray(outer) && 'data' in outer) return (outer as { data?: unknown }).data
+  return outer
 }
 
 /** Key names and value types only (never values), to the given depth: safe to put in an error message. */
