@@ -7,6 +7,7 @@ export const SECRET_ENV_KEYS = [
   'VIASOCKET_AGENT_TOKEN',
   'TOOLS_SHARED_SECRET',
   'DASHBOARD_PASSWORD',
+  'AI_WEBHOOK_SECRET',
 ] as const
 
 const optionalString = z
@@ -24,6 +25,9 @@ const schema = z.object({
   SLACK_CHANNEL: z.string().default('plug-health').transform((v) => v.replace(/^#/, '')),
   PUBLIC_BASE_URL: optionalString.pipe(z.string().url().optional()),
   TOOLS_SHARED_SECRET: optionalString,
+  AI_WEBHOOK_SECRET: optionalString,
+  AGENT_MODEL: z.string().default('gtwy:agent'),
+  AGENT_MAX_TOOL_CALLS: z.coerce.number().int().positive().max(500).default(80),
   DASHBOARD_PORT: z.coerce.number().int().positive().default(8080),
   DASHBOARD_PASSWORD: optionalString,
   TOP_PLUGS_LIMIT: z.coerce.number().int().positive().max(200).default(200),

@@ -85,3 +85,24 @@ describe('redactCode', () => {
     expect(out).not.toContain('zzzzsecretzzzz')
   })
 })
+
+describe('redactSlackText', () => {
+  it('keeps Slack mentions and masks customer data', async () => {
+    const { redactSlackText } = await import('../src/privacy/redact.js')
+    const out = redactSlackText('<@U012ABCDEF> Airtable V10 failing for jane@acme.com, see <#C0PLUG123|plug-health> <!here>')
+    expect(out).toContain('<@U012ABCDEF>')
+    expect(out).toContain('<#C0PLUG123|plug-health>')
+    expect(out).toContain('<!here>')
+    expect(out).not.toContain('jane@acme.com')
+  })
+
+  it('keeps Slack message timestamps', async () => {
+    const { redactSlackText } = await import('../src/privacy/redact.js')
+    expect(redactSlackText('alert ts 1765700000.123456 for V10')).toContain('1765700000.123456')
+  })
+
+  it('a fake mention cannot smuggle data', async () => {
+    const { redactSlackText } = await import('../src/privacy/redact.js')
+    expect(redactSlackText('<@jane@acme.com>')).not.toContain('jane@acme.com')
+  })
+})

@@ -145,3 +145,27 @@ export function redactCode(code: string, maxLength = 6000): string {
   if (text.length > maxLength) text = `${text.slice(0, maxLength)}\n/* … truncated … */`
   return text
 }
+
+/** Slack user/channel/group mentions: `<@U123>`, `<#C123|name>`, `<!subteam^S123>`, `<!here>`. */
+const SLACK_MENTION = /<(?:@[UW][A-Z0-9]{2,}|#C[A-Z0-9]{2,}(?:\|[^>]{0,80})?|!subteam\^S[A-Z0-9]{2,}(?:\|[^>]{0,80})?|!here|!channel)>/g
+/** Slack message timestamps (`1700000000.000100`): the agent keeps them to reply in threads later. */
+const SLACK_TS = /\b\d{10}\.\d{6}\b/g
+
+/**
+ * Redaction for text the agent writes (Slack messages and memory notes): everything `redactText` masks, but Slack
+ * mentions and Slack message timestamps stay intact, so owner pings and thread replies still work.
+ */
+export function redactSlackText(input: string, maxLength = 3_500): string {
+  const kept: string[] = []
+  const placeholder = (i: number) => `\uE000${i}\uE001`
+  const keep = (m: string) => {
+    kept.push(m)
+    return placeholder(kept.length - 1)
+  }
+  const masked = input.replace(SLACK_MENTION, keep).replace(SLACK_TS, keep)
+  const redacted = redactText(masked, maxLength)
+  return redacted.replace(/\uE000(\d+)\uE001/g, (_m, i: string) => kept[Number(i)] ?? '')
+}
+
+/** Memory notes get the same treatment as Slack text. */
+export const redactNote = redactSlackText
