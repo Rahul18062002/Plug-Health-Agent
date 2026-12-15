@@ -11,13 +11,13 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node --enable-source-maps dist/index.js",
     "dev": "tsx src/index.ts",
-    "check": "tsx src/cli/check.ts",
-    "digest": "tsx src/cli/digest.ts",
     "startup-check": "tsx src/cli/startupCheck.ts",
     "live-test": "tsx src/cli/liveTest.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "agent": "tsx src/cli/agent.ts",
+    "eval": "tsx src/cli/eval.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

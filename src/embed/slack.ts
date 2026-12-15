@@ -87,13 +87,18 @@ export function createSlack(vs: ViaSocket, repo: Repo, userId: string) {
       }
     },
 
-    /** For the Connect button: the embed token (for this one admin page only) and Slack's service_id. */
+    /**
+     * For the Connect button: the embed token (served to the admin page only) and Slack's service_id. `authId` is
+     * set only when the saved connection expired, so the popup reconnects it in place.
+     */
     async connectParams(): Promise<{ token: string; serviceId: string; authId: string | null }> {
-      return {
-        token: await user.token(),
-        serviceId: await user.serviceIdFor(SLACK_APP),
-        authId: repo.getSetting(KEYS.authId) ?? null,
+      const authId = repo.getSetting(KEYS.authId)
+      let expired = false
+      if (authId) {
+        const connections = (await user.listConnections()) as unknown as Array<Record<string, unknown>>
+        expired = connections.find((c) => connectionId(c) === authId)?.isExpired === true
       }
+      return { token: await user.token(), serviceId: await user.serviceIdFor(SLACK_APP), authId: expired ? authId! : null }
     },
 
     /** After Connect: check the auth_id belongs to this user and is Slack, then enable the app once. */

@@ -1,0 +1,116 @@
+import request from 'supertest'
+import { describe, expect, it, vi } from 'vitest'
+import { readEnv } from '../src/config/env.js'
+import { createRepo, openDb } from '../src/db/db.js'
+import { createFixtureApi, loadFixture } from '../src/fixtures/fixtureApi.js'
+import type { Runner } from '../src/agent/runner.js'
+import { createApp } from '../src/web/app.js'
+
+const fixture = loadFixture('airtable-2026-12')
+
+function setup(over: Record<string, string> = {}) {
+  const env = readEnv({
+    VIASOCKET_ORG_ID: '4160',
+    VIASOCKET_PROJECT_ID: 'proj64ddsUmr',
+    TOOLS_SHARED_SECRET: 'tools-secret',
+    AI_WEBHOOK_SECRET: 'hook-secret',
+    ...over,
+  })
+  const repo = createRepo(openDb(':memory:'))
+  const runner = {
+    start: vi.fn(async (o: { date: string; dryRun: boolean; fixture?: string | null }) =>
+      repo.createRun({ date: o.date, startedAt: 'now', dryRun: o.dryRun, fixture: o.fixture ?? null }),
+    ),
+    onWebhook: vi.fn(async () => {}),
+  } as unknown as Runner
+  const app = createApp({
+    env,
+    repo,
+    runner,
+    slack: null,
+    tools: { repo, analyticsFor: () => createFixtureApi(fixture), slack: () => null, sharedSecret: 'tools-secret', maxToolCalls: 80, topPlugsLimit: 200 },
+    now: () => new Date('2026-12-15T04:00:00Z'),
+  })
+  return { app, repo, runner }
+}
+
+describe('webhook endpoint', () => {
+  it('needs the webhook secret', async () => {
+    const { app, runner } = setup()
+    expect((await request(app).post('/agent/webhook/1').send({ success: true })).status).toBe(401)
+    expect(runner.onWebhook).not.toHaveBeenCalled()
+  })
+
+  it('answers 200 and hands the body to the runner (text/plain bodies too)', async () => {
+    const { app, runner } = setup()
+    const res = await request(app)
+      .post('/agent/webhook/7')
+      .set('x-webhook-secret', 'hook-secret')
+      .set('content-type', 'text/plain')
+      .send(JSON.stringify({ response: { data: { display_name: 'title' } } }))
+    expect(res.status).toBe(200)
+    await vi.waitFor(() => expect(runner.onWebhook).toHaveBeenCalledWith(7, { response: { data: { display_name: 'title' } } }))
+  })
+})
+
+describe('dashboard and admin', () => {
+  it('basic auth protects the dashboard when DASHBOARD_PASSWORD is set, but not /tools, the webhook or /healthz', async () => {
+    const { app } = setup({ DASHBOARD_PASSWORD: 'pw-123456' })
+    expect((await request(app).get('/')).status).toBe(401)
+    expect((await request(app).get('/').auth('admin', 'pw-123456')).status).toBe(200)
+    expect((await request(app).get('/healthz')).status).toBe(200)
+    expect((await request(app).post('/agent/webhook/1').set('x-webhook-secret', 'hook-secret').send({})).status).toBe(200)
+    expect((await request(app).post('/tools/read_memory').send({})).status).toBe(401) // its own secret
+  })
+
+  it('starts a run from the admin endpoint (yesterday IST by default)', async () => {
+    const { app, runner } = setup()
+    const res = await request(app).post('/admin/agent-run').send({ dryRun: true })
+    expect(res.body.run).toMatchObject({ date: '2026-12-14', dry_run: true })
+    expect(runner.start).toHaveBeenCalledWith({ date: '2026-12-14', dryRun: true, fixture: null })
+    expect((await request(app).post('/admin/agent-run').send({ date: '14/12/2026' })).status).toBe(400)
+    expect((await request(app).post('/admin/agent-run').send({ fixture: '../etc/passwd' })).status).toBe(400)
+  })
+
+  it('shows the last run, its findings, the tool-call trace, Slack posts and memory, with no customer data', async () => {
+    const { app, repo } = setup()
+    const run = repo.createRun({ date: '2026-12-14', startedAt: '2026-12-15T03:30:00Z', dryRun: false, fixture: null })
+    repo.logToolCall({ run_id: run.id, seq: 1, name: 'get_fleet_overview', args_json: '{"day":"2026-12-14"}', duration_ms: 420, result_bytes: 3100, ok: 1, error: null, at: '2026-12-15T03:30:05Z' })
+    repo.saveSlackPost({ ts: '1765700000.000100', run_id: run.id, kind: 'summary', intended_kind: 'summary', thread_ts: null, text_redacted: '🟠 Airtable old versions <script>x</script>', at: 'now' })
+    repo.writeMemory('plug:rowk7lb9w:normal', 'About 80% errors, all on old versions', run.id, '2026-12-15T03:31:00Z')
+    repo.updateRun(run.id, {
+      status: 'completed',
+      finished_at: '2026-12-15T03:40:00Z',
+      orange: 1,
+      final_json: JSON.stringify({ summary_posted: true, checked_plugs: [], notes: '', findings: [{ plugin_id: 'rowk7lb9w', plugin_name: 'Airtable', item_name: 'Record Created Or Updated', version_label: 'V10', category: 'old_version', severity: 'orange', alerted: false, evidence: '648/648' }] }),
+    })
+    const home = (await request(app).get('/')).text
+    expect(home).toContain('completed')
+    expect(home).toContain('old_version')
+    const detail = (await request(app).get(`/runs/${run.id}`)).text
+    expect(detail).toContain('get_fleet_overview')
+    expect(detail).toContain('420 ms')
+    expect(detail).not.toContain('<script>x</script>') // escaped
+    expect(detail).toContain('&lt;script&gt;')
+    expect((await request(app).get('/memory')).text).toContain('plug:rowk7lb9w:normal')
+  })
+
+  it('draws the plug chart from version_daily', async () => {
+    const { app, repo } = setup()
+    repo.upsertVersionDaily([
+      { date: '2026-12-13', plugin_id: 'rowk7lb9w', item_type: 'trigger', item_name: 'Record Created Or Updated', action_id: 'a', version_id: 'v10', version_label: 'V10', is_current: 0, runs: 600, errors: 600, error_rate: 1 },
+      { date: '2026-12-14', plugin_id: 'rowk7lb9w', item_type: 'trigger', item_name: 'Record Created Or Updated', action_id: 'a', version_id: 'v10', version_label: 'V10', is_current: 0, runs: 648, errors: 648, error_rate: 1 },
+    ])
+    const res = await request(app).get('/plug/rowk7lb9w')
+    expect(res.text).toContain('<svg')
+    expect(res.text).toContain('V10 · Record Created Or Updated')
+    expect(res.text).toContain('Table view')
+    expect((await request(app).get('/plug/..%2Fx')).status).toBe(404)
+  })
+
+  it('connect-slack says when embed is not configured', async () => {
+    const { app } = setup()
+    expect((await request(app).get('/connect-slack')).text).toContain('not configured')
+    expect((await request(app).get('/connect-slack/token')).status).toBe(503)
+  })
+})
