@@ -1,3 +1,4 @@
+import { addDays } from '../lib/dates.js'
 import type { ViasocketClient } from './viasocketClient.js'
 
 /**
@@ -183,8 +184,23 @@ export function parseMe(body: unknown): Me {
   return { userId: str(data?.user?.id), orgId: str(data?.org?.id), orgName: str(data?.org?.name) }
 }
 
+/**
+ * The analytics API's `endTime` is not inclusive: a window with startTime = endTime is empty, and 12-08..12-14 holds
+ * 6 days of data. Callers of this module use inclusive dates (a day is start = end), so the end is moved to the
+ * next day here. Verify with GET /admin/probe if the API's behaviour ever changes.
+ */
+export const apiEnd = (inclusiveEnd: string): string => addDays(inclusiveEnd, 1)
+
 export function createAnalyticsApi(client: ViasocketClient) {
   const org = client.orgId
+  const topPlugsRaw = async (startTime: string, endTime: string): Promise<TopPlug[]> => {
+    const body = await client.get(`/developers/${org}/topPluginsByRunCount`, {
+      startTime,
+      endTime,
+      'fields[]': ['name', 'status', 'rowid'],
+    })
+    return parseTopPlugs(body)
+  }
   return {
     async me(): Promise<Me> {
       return parseMe(await client.get('/oauth/v1/me'))
@@ -192,13 +208,11 @@ export function createAnalyticsApi(client: ViasocketClient) {
 
     /** (a) Live plugs by usage, sorted by runs (max 200). */
     async topPlugs(startTime: string, endTime: string): Promise<TopPlug[]> {
-      const body = await client.get(`/developers/${org}/topPluginsByRunCount`, {
-        startTime,
-        endTime,
-        'fields[]': ['name', 'status', 'rowid'],
-      })
-      return parseTopPlugs(body)
+      return topPlugsRaw(startTime, apiEnd(endTime))
     },
+
+    /** The same call with the dates exactly as the API takes them (no end adjustment): for GET /admin/probe. */
+    topPlugsRaw,
 
     /** (b) Per-plug actions and triggers with per-version runs and errors. */
     async pluginDetails(pluginId: string, startTime: string, endTime: string): Promise<PluginDetails> {
@@ -206,7 +220,7 @@ export function createAnalyticsApi(client: ViasocketClient) {
         identifier: pluginId,
         filter: 'getPluginDetails',
         startTime,
-        endTime,
+        endTime: apiEnd(endTime),
       })
       return parsePluginDetails(body)
     },

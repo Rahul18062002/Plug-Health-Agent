@@ -8,7 +8,7 @@ import { createApp } from '../src/web/app.js'
 
 const fixture = loadFixture('airtable-2026-12')
 
-function setup(over: Record<string, string> = {}, extra: { setupNotice?: string; noRunner?: boolean; slack?: unknown } = {}) {
+function setup(over: Record<string, string> = {}, extra: { setupNotice?: string; noRunner?: boolean; slack?: unknown; analytics?: unknown } = {}) {
   const env = readEnv({
     VIASOCKET_ORG_ID: '4160',
     VIASOCKET_PROJECT_ID: 'proj64ddsUmr',
@@ -29,6 +29,7 @@ function setup(over: Record<string, string> = {}, extra: { setupNotice?: string;
     runner: extra.noRunner ? null : runner,
     setupNotice: extra.setupNotice ?? null,
     slack: (extra.slack ?? null) as never,
+    analytics: extra.analytics as never,
     tools: { repo, analyticsFor: () => createFixtureApi(fixture), slack: () => null, sharedSecret: 'tools-secret', maxToolCalls: 80, topPlugsLimit: 200 },
     now: () => new Date('2026-12-15T04:00:00Z'),
   })
@@ -201,5 +202,20 @@ describe('Slack test message', () => {
     expect((await first).status).toBe(200)
     expect((await request(app).post('/connect-slack/test').auth('admin', 'pw-123456')).status).toBe(429)
     expect(post).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('admin probe', () => {
+  it('reports totals per window, needs the password', async () => {
+    const topPlugsRaw = vi.fn(async (s: string, e: string) => [
+      { rowid: 'rowbu58rc', name: 'Slack', status: 'published', total_count: s === e ? 0 : 100, failed_count: 0 },
+    ])
+    const { app } = setup({ DASHBOARD_PASSWORD: 'pw-123456' }, { analytics: { topPlugsRaw } })
+    expect((await request(app).get('/admin/probe')).status).toBe(401)
+    const res = await request(app).get('/admin/probe?day=2026-12-14').auth('admin', 'pw-123456')
+    expect(res.status).toBe(200)
+    expect(res.body.windows[0]).toMatchObject({ startTime: '2026-12-14', endTime: '2026-12-14', slack_runs: 0 })
+    expect(res.body.windows[2]).toMatchObject({ startTime: '2026-12-14', endTime: '2026-12-15', slack_runs: 100 })
+    expect((await request(app).get('/admin/probe?day=nope').auth('admin', 'pw-123456')).status).toBe(400)
   })
 })

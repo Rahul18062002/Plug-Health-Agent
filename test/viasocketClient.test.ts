@@ -202,3 +202,24 @@ describe('real topPluginsByRunCount reply', () => {
     expect(plugs[0]).toEqual({ rowid: 'rowbu58rc', name: 'Slack', status: 'published', total_count: 854263, failed_count: 81371 })
   })
 })
+
+describe('inclusive dates are sent to the API with the end moved one day', () => {
+  it('topPlugs and pluginDetails send endTime = end + 1; topPlugsRaw sends dates as given', async () => {
+    const { createAnalyticsApi } = await import('../src/viasocket/analytics.js')
+    const calls: Array<{ path: string; params: Record<string, unknown> }> = []
+    const client = {
+      orgId: '4160',
+      get: async (path: string, params: Record<string, unknown>) => {
+        calls.push({ path, params })
+        return { data: path.includes('analytics/plugins') ? { data: { action: [], trigger: [] } } : [] }
+      },
+    }
+    const api = createAnalyticsApi(client as never)
+    await api.topPlugs('2026-12-14', '2026-12-14')
+    await api.pluginDetails('rowk7lb9w', '2026-12-07', '2026-12-13')
+    await api.topPlugsRaw('2026-12-14', '2026-12-14')
+    expect(calls[0]?.params).toMatchObject({ startTime: '2026-12-14', endTime: '2026-12-15' })
+    expect(calls[1]?.params).toMatchObject({ startTime: '2026-12-07', endTime: '2026-12-14' })
+    expect(calls[2]?.params).toMatchObject({ startTime: '2026-12-14', endTime: '2026-12-14' })
+  })
+})

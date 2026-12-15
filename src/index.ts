@@ -35,7 +35,7 @@ async function main() {
   if (!svc.runner) log.warn('viaSocket AI is not configured (VIASOCKET_EMBED_SECRET): the agent cannot run')
   if (!env.PUBLIC_BASE_URL) log.warn('PUBLIC_BASE_URL is not set: viaSocket AI cannot reach /tools or the webhook')
 
-  const app = createApp({ env, repo: svc.repo, runner, slack: svc.slack, tools: svc.tools, setupNotice })
+  const app = createApp({ env, repo: svc.repo, runner, slack: svc.slack, tools: svc.tools, setupNotice, analytics: svc.analytics })
   app.listen(env.LISTEN_PORT, '0.0.0.0', () => log.info(`Listening on 0.0.0.0:${env.LISTEN_PORT}`))
 
   runner?.resumeRunning()

@@ -3,10 +3,11 @@ import type { Env } from '../config/env.js'
 import type { Repo } from '../db/db.js'
 import { SLACK_ACTION_ID, type Slack } from '../embed/slack.js'
 import { EvalRunError, evaluateStoredRun } from '../agent/evalRun.js'
+import type { AnalyticsApi } from '../viasocket/analytics.js'
 import { WEBHOOK_SECRET_HEADER, type AiWebhookBody, type Runner } from '../agent/runner.js'
 import type { RunReport } from '../agent/toolDefs.js'
 import { FIXTURE_NAME, loadFixture } from '../fixtures/fixtureApi.js'
-import { addDays, isDate, yesterdayIST } from '../lib/dates.js'
+import { addDays, isDate, todayIST, yesterdayIST } from '../lib/dates.js'
 import { log } from '../log.js'
 import { createToolsRouter, secretsMatch, type ToolsDeps } from '../tools/router.js'
 import { buildSeries, CHART_SCRIPT, errorRateChart } from './chart.js'
@@ -21,6 +22,8 @@ export interface AppDeps {
   now?: () => Date
   /** Shown on the dashboard when the startup check has not passed yet (for example, no agent token). */
   setupNotice?: string | null
+  /** Read-only analytics, for GET /admin/probe. */
+  analytics?: Pick<AnalyticsApi, 'topPlugsRaw'>
 }
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
@@ -119,6 +122,40 @@ export function createApp(deps: AppDeps): express.Express {
     } catch (e) {
       if (e instanceof EvalRunError) return res.status(e.status).json({ error: e.message })
       res.status(400).json({ error: e instanceof Error ? e.message : String(e) })
+    }
+  })
+
+  /**
+   * Shows how the analytics API reads its date window: totals for a few start/end pairs around `day`, sent exactly as
+   * given. Counts only, no customer data. Example: /admin/probe?day=2026-12-14
+   */
+  app.get('/admin/probe', adminOnly, async (req, res) => {
+    if (!deps.analytics) return res.status(503).json({ error: 'analytics not configured' })
+    const day = typeof req.query.day === 'string' ? req.query.day : yesterdayIST(now())
+    if (!isDate(day)) return res.status(400).json({ error: 'day must be YYYY-MM-DD' })
+    const windows: Array<[string, string]> = [
+      [day, day],
+      [addDays(day, -1), day],
+      [day, addDays(day, 1)],
+      [addDays(day, -1), addDays(day, 1)],
+      [todayIST(now()), addDays(todayIST(now()), 1)],
+    ]
+    try {
+      const out = []
+      for (const [startTime, endTime] of windows) {
+        const rows = await deps.analytics.topPlugsRaw(startTime, endTime)
+        const slack = rows.find((r) => r.rowid === 'rowbu58rc')
+        out.push({
+          startTime,
+          endTime,
+          plugs: rows.length,
+          total_runs: rows.reduce((n, r) => n + r.total_count, 0),
+          slack_runs: slack?.total_count ?? null,
+        })
+      }
+      res.json({ day, today: todayIST(now()), windows: out })
+    } catch (e) {
+      res.status(502).json({ error: e instanceof Error ? e.message : String(e) })
     }
   })
 
