@@ -203,8 +203,8 @@ describe('real topPluginsByRunCount reply', () => {
   })
 })
 
-describe('inclusive dates are sent to the API with the end moved one day', () => {
-  it('topPlugs and pluginDetails send endTime = end + 1; topPlugsRaw sends dates as given', async () => {
+describe('inclusive dates are sent to the API with the start moved back one day (the API start is exclusive)', () => {
+  it('topPlugs and pluginDetails send startTime = start - 1; topPlugsRaw sends dates as given', async () => {
     const { createAnalyticsApi } = await import('../src/viasocket/analytics.js')
     const calls: Array<{ path: string; params: Record<string, unknown> }> = []
     const client = {
@@ -218,8 +218,8 @@ describe('inclusive dates are sent to the API with the end moved one day', () =>
     await api.topPlugs('2026-12-14', '2026-12-14')
     await api.pluginDetails('rowk7lb9w', '2026-12-07', '2026-12-13')
     await api.topPlugsRaw('2026-12-14', '2026-12-14')
-    expect(calls[0]?.params).toMatchObject({ startTime: '2026-12-14', endTime: '2026-12-15' })
-    expect(calls[1]?.params).toMatchObject({ startTime: '2026-12-07', endTime: '2026-12-14' })
+    expect(calls[0]?.params).toMatchObject({ startTime: '2026-12-13', endTime: '2026-12-14' })
+    expect(calls[1]?.params).toMatchObject({ startTime: '2026-12-06', endTime: '2026-12-13' })
     expect(calls[2]?.params).toMatchObject({ startTime: '2026-12-14', endTime: '2026-12-14' })
   })
 })

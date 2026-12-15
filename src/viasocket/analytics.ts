@@ -185,11 +185,11 @@ export function parseMe(body: unknown): Me {
 }
 
 /**
- * The analytics API's `endTime` is not inclusive: a window with startTime = endTime is empty, and 12-08..12-14 holds
- * 6 days of data. Callers of this module use inclusive dates (a day is start = end), so the end is moved to the
- * next day here. Verify with GET /admin/probe if the API's behaviour ever changes.
+ * The analytics API reads its window as (startTime, endTime]: the start date is EXCLUSIVE and the end date inclusive
+ * (confirmed on the live API with GET /admin/probe: 12-13..12-14 is the day 12-14, and 12-14..12-14 is empty).
+ * Callers of this module use inclusive dates (a day is start = end), so the start is moved back one day here.
  */
-export const apiEnd = (inclusiveEnd: string): string => addDays(inclusiveEnd, 1)
+export const apiStart = (inclusiveStart: string): string => addDays(inclusiveStart, -1)
 
 export function createAnalyticsApi(client: ViasocketClient) {
   const org = client.orgId
@@ -208,7 +208,7 @@ export function createAnalyticsApi(client: ViasocketClient) {
 
     /** (a) Live plugs by usage, sorted by runs (max 200). */
     async topPlugs(startTime: string, endTime: string): Promise<TopPlug[]> {
-      return topPlugsRaw(startTime, apiEnd(endTime))
+      return topPlugsRaw(apiStart(startTime), endTime)
     },
 
     /** The same call with the dates exactly as the API takes them (no end adjustment): for GET /admin/probe. */
@@ -219,8 +219,8 @@ export function createAnalyticsApi(client: ViasocketClient) {
       const body = await client.get(`/developers/${org}/analytics/plugins`, {
         identifier: pluginId,
         filter: 'getPluginDetails',
-        startTime,
-        endTime: apiEnd(endTime),
+        startTime: apiStart(startTime),
+        endTime,
       })
       return parsePluginDetails(body)
     },
