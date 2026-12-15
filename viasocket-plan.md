@@ -1,6 +1,6 @@
 # Plug Health Agent: plan v2 (agentic)
 
-Status: **v2 approved** (2026-12-15) with four additions: `get_fleet_overview`, `get_plug_history` + kept
+Status: **v2 built** (2026-12-15; see the run report in the chat). Approved with four additions: `get_fleet_overview`, `get_plug_history` + kept
 `version_daily`, dry run enforced in code, `list_memory_keys`. 12 tools in all. v1 (fixed pipeline + rule classifier) was approved, then replaced by this
 design on request. Kept from v1: the read-only client, analytics parsers and redaction (committed). Dropped: the
 uncommitted pipeline, classifier and issues code (never committed).

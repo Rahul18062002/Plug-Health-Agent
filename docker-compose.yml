@@ -1,0 +1,17 @@
+services:
+  plug-health:
+    build: .
+    image: plug-health-agent:latest
+    restart: unless-stopped
+    # Secrets and settings come from .env on the host (never baked into the image).
+    env_file: .env
+    environment:
+      TZ: Asia/Kolkata
+      DB_PATH: /app/data/plug-health.sqlite
+    ports:
+      - "${DASHBOARD_PORT:-8080}:${DASHBOARD_PORT:-8080}"
+    volumes:
+      - plug-health-data:/app/data
+
+volumes:
+  plug-health-data:
