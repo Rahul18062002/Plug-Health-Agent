@@ -103,7 +103,7 @@ action `row1jrbor` → `auth_id` checked in `listConnections()` → `findEnabled
 - `plugs(plugin_id PK, name, tier, owner_slack_id, enabled, last_seen_runs)`: refreshed by `list_live_plugs`; owner and enabled are yours (never overwritten).
 - `memory(key PK, note, updated_at, run_id)`: the agent's notes. Suggested keys in the prompt:
   `plug:<id>:normal`, `issue:<plug>:<version>` (with Slack `ts`), `reported:<date>`.
-- `agent_runs(id, date, started_at, finished_at, status[running|completed|incomplete|failed], dry_run, thread_id, message_id, followups, tool_calls, summary_ts, red, orange, white, final_json, error)`.
+- `agent_runs(id, date, started_at, finished_at, status[running|completed|completed_no_report|incomplete|failed], dry_run, thread_id, message_id, followups, tool_calls, summary_ts, red, orange, white, final_json, error)`.
 - `tool_calls(...)` as in §4.
 - `slack_posts(ts PK, run_id, kind[alert|summary|reply|guard|dry_run], intended_kind, thread_ts, text_redacted, at)`.
 - `version_daily(date, plugin_id, item_type, item_name, action_id, version_id, version_label, is_current, runs, errors, error_rate)`: **kept.** Filled from `get_plug_analytics` single-day answers (counts only); read by `get_plug_history` and the `/plug/:id` chart.

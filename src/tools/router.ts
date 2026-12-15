@@ -70,10 +70,11 @@ export function createToolsRouter(deps: ToolsDeps): express.Router {
         deps.repo.logToolCall({ run_id: run.id, seq: used + 1, name, args_json: argsJson, duration_ms: 0, result_bytes: 0, ok: 0, error: 'budget', at })
         return res.json({ error: budgetMessage(deps.maxToolCalls), calls_used: used, calls_left: 0 })
       }
-      deps.repo.db.prepare(`UPDATE agent_runs SET tool_calls = tool_calls + 1 WHERE id = ?`).run(run.id)
-      seq = deps.repo.getRun(run.id)!.tool_calls
+      seq = deps.repo.takeSummarySlot(run.id)
     }
 
+    // One run at a time: scratch memory of any earlier run is no longer needed.
+    for (const id of dryMemories.keys()) if (id !== run.id) dryMemories.delete(id)
     const dryMemory = dryMemories.get(run.id) ?? new Map()
     dryMemories.set(run.id, dryMemory)
 

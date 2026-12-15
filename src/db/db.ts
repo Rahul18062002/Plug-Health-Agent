@@ -212,6 +212,11 @@ export function createRepo(db: Db) {
       return (db.prepare(`SELECT tool_calls FROM agent_runs WHERE id = ?`).get(runId) as { tool_calls: number })
         .tool_calls
     },
+    /** The one slot past the budget, used only for the run's summary. */
+    takeSummarySlot(runId: number): number {
+      db.prepare(`UPDATE agent_runs SET tool_calls = tool_calls + 1 WHERE id = ?`).run(runId)
+      return (db.prepare(`SELECT tool_calls FROM agent_runs WHERE id = ?`).get(runId) as { tool_calls: number }).tool_calls
+    },
     recentRuns(limit = 30): AgentRunRow[] {
       return db.prepare(`SELECT * FROM agent_runs ORDER BY id DESC LIMIT ?`).all(limit) as AgentRunRow[]
     },

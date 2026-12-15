@@ -273,3 +273,13 @@ describe('analytics tools on the Airtable fixture', () => {
     expect((await call('get_action_code', { action_id: 'rowrk0go1i82', version: 'V99' })).body.error).toMatch(/No version V99/)
   })
 })
+
+describe('tool budget slots', () => {
+  it('gives one extra slot past the budget for the summary', () => {
+    const repo = createRepo(openDb(':memory:'))
+    const run = repo.createRun({ date: '2026-12-14', startedAt: 'now', dryRun: true, fixture: null })
+    expect(repo.takeToolSlot(run.id, 1)).toBe(1)
+    expect(repo.takeToolSlot(run.id, 1)).toBeNull()
+    expect(repo.takeSummarySlot(run.id)).toBe(2)
+  })
+})
