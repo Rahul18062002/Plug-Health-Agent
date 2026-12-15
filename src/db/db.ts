@@ -35,7 +35,11 @@ export interface MemoryRow {
   run_id: number | null
 }
 
-export type RunStatus = 'running' | 'completed' | 'incomplete' | 'failed'
+/**
+ * completed: summary posted and final report received. completed_no_report: summary posted, but no usable final
+ * report (webhook never came and history had no answer, or the answer did not parse). incomplete: no summary.
+ */
+export type RunStatus = 'running' | 'completed' | 'completed_no_report' | 'incomplete' | 'failed'
 
 export interface AgentRunRow {
   id: number

@@ -58,7 +58,7 @@ tr:last-child td { border-bottom: 0; }
 code, .mono { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .sev { display:inline-flex; align-items:center; gap:6px; } .dot { width:9px; height:9px; border-radius:50%; display:inline-block; }
 .dot.red { background: var(--red); } .dot.orange { background: var(--orange); } .dot.white { background: var(--surface-1); border: 1.5px solid var(--white-dot); }
-.status { font-weight:600; } .status.completed { color: var(--good); } .status.incomplete, .status.failed { color: var(--red); } .status.running { color: var(--series-1); }
+.status { font-weight:600; } .status.completed, .status.completed_no_report { color: var(--good); } .status.incomplete, .status.failed { color: var(--red); } .status.running { color: var(--series-1); }
 pre { white-space: pre-wrap; margin: 0; font: 12.5px ui-monospace, Menlo, monospace; }
 button, select, input { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
 button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; cursor: pointer; }

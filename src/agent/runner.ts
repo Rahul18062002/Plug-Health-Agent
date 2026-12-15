@@ -174,7 +174,7 @@ export function createRunner(deps: RunnerDeps) {
     }
     const findings = o.report?.findings ?? []
     repo.updateRun(runId, {
-      status: o.status ?? (hasSummary ? 'completed' : 'incomplete'),
+      status: o.status ?? (hasSummary ? (o.report ? 'completed' : 'completed_no_report') : 'incomplete'),
       finished_at: now().toISOString(),
       red: findings.filter((f) => f.severity === 'red').length,
       orange: findings.filter((f) => f.severity === 'orange').length,

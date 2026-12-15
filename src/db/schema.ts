@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   started_at    TEXT NOT NULL,
   finished_at   TEXT,
   status        TEXT NOT NULL DEFAULT 'running'
-                CHECK (status IN ('running', 'completed', 'incomplete', 'failed')),
+                CHECK (status IN ('running', 'completed', 'completed_no_report', 'incomplete', 'failed')),
   dry_run       INTEGER NOT NULL DEFAULT 0,
   fixture       TEXT,
   thread_id     TEXT NOT NULL,

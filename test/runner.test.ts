@@ -147,6 +147,27 @@ describe('agent runner', () => {
     expect(timers[0]!.cancelled).toBe(true)
   })
 
+  it('times out with nothing in history but the summary already posted → completed_no_report, no notice', async () => {
+    const { runner, repo, ai, slack, summarize } = setup()
+    const run = await runner.start({ date: '2026-12-14', dryRun: false })
+    summarize(run.id)
+    await runner.onTimeout(run.id)
+    expect(ai.history).toHaveBeenCalledTimes(1)
+    expect(ai.sendWebhook).toHaveBeenCalledTimes(1) // never re-sent
+    expect(repo.getRun(run.id)).toMatchObject({ status: 'completed_no_report', final_json: null, error: expect.stringMatching(/no answer within 30 minutes/) })
+    expect(slack.post).not.toHaveBeenCalled()
+    expect(repo.slackPosts(run.id).map((p) => p.kind)).toEqual(['summary'])
+  })
+
+  it('a summary plus an unreadable final answer is also completed_no_report', async () => {
+    const { runner, repo, slack, summarize } = setup()
+    const run = await runner.start({ date: '2026-12-14', dryRun: false })
+    summarize(run.id)
+    await runner.onWebhook(run.id, { success: true, response: { data: { content: 'not json at all', message_id: 'msg-1' } } })
+    expect(repo.getRun(run.id)!.status).toBe('completed_no_report')
+    expect(slack.post).not.toHaveBeenCalled()
+  })
+
   it('in a dry run the incomplete notice is captured, never sent', async () => {
     const { runner, repo, slack } = setup({ dryRun: true })
     const run = await runner.start({ date: '2026-12-14', dryRun: true })
