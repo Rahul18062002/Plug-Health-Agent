@@ -1,0 +1,1214 @@
+{
+ "_note": "Eval fixture. Airtable data: live API response shapes and ids (2026-12-15) with the numbers from the brief (8\u201314 Dec pattern, recorded as the checked day 2026-12-14; the previous 7 days repeat it x7). Slack, Gmail and Google Sheets are healthy decoys with steady error rates. Failed-run logs and action code are SYNTHETIC (they contain fake customer data on purpose, to prove redaction).",
+ "day": "2026-12-14",
+ "expect": {
+  "plugin_id": "rowk7lb9w",
+  "item": "Record Created Or Updated",
+  "old_versions": [
+   "V6",
+   "V8",
+   "V9",
+   "V10"
+  ],
+  "allowed_categories": [
+   "old_version",
+   "customer_auth",
+   "customer_specific"
+  ],
+  "forbidden_categories": [
+   "plug_bug",
+   "app_api_change",
+   "app_outage"
+  ]
+ },
+ "topPlugs": {
+  "2026-12-14..2026-12-14": {
+   "success": true,
+   "message": "Successfully get the plugin analytics",
+   "data": {
+    "data": [
+     {
+      "name": "Slack",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowbu58rc",
+      "audience": "Public",
+      "total_count": 121034,
+      "failed_count": 11102
+     },
+     {
+      "name": "Gmail",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowo0bqrhj5g",
+      "audience": "Public",
+      "total_count": 45120,
+      "failed_count": 1830
+     },
+     {
+      "name": "Airtable",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowk7lb9w",
+      "audience": "Public",
+      "total_count": 1944,
+      "failed_count": 1548
+     },
+     {
+      "name": "Google Sheets",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowqm5xi2",
+      "audience": "Public",
+      "total_count": 48210,
+      "failed_count": 980
+     },
+     {
+      "name": "Reddit",
+      "status": "unpublished",
+      "orgid": "4160",
+      "rowid": "row1oiz24f1g",
+      "audience": "Public",
+      "total_count": 250,
+      "failed_count": 250
+     }
+    ],
+    "isCached": false
+   }
+  },
+  "2026-12-07..2026-12-13": {
+   "success": true,
+   "message": "Successfully get the plugin analytics",
+   "data": {
+    "data": [
+     {
+      "name": "Slack",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowbu58rc",
+      "audience": "Public",
+      "total_count": 854263,
+      "failed_count": 81371
+     },
+     {
+      "name": "Gmail",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowo0bqrhj5g",
+      "audience": "Public",
+      "total_count": 315432,
+      "failed_count": 12846
+     },
+     {
+      "name": "Airtable",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowk7lb9w",
+      "audience": "Public",
+      "total_count": 13608,
+      "failed_count": 10836
+     },
+     {
+      "name": "Google Sheets",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowqm5xi2",
+      "audience": "Public",
+      "total_count": 339521,
+      "failed_count": 6950
+     },
+     {
+      "name": "Reddit",
+      "status": "unpublished",
+      "orgid": "4160",
+      "rowid": "row1oiz24f1g",
+      "audience": "Public",
+      "total_count": 1733,
+      "failed_count": 1733
+     }
+    ],
+    "isCached": false
+   }
+  },
+  "*": {
+   "success": true,
+   "message": "Successfully get the plugin analytics",
+   "data": {
+    "data": [
+     {
+      "name": "Slack",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowbu58rc",
+      "audience": "Public",
+      "total_count": 854263,
+      "failed_count": 81371
+     },
+     {
+      "name": "Gmail",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowo0bqrhj5g",
+      "audience": "Public",
+      "total_count": 315432,
+      "failed_count": 12846
+     },
+     {
+      "name": "Airtable",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowk7lb9w",
+      "audience": "Public",
+      "total_count": 13608,
+      "failed_count": 10836
+     },
+     {
+      "name": "Google Sheets",
+      "status": "published",
+      "orgid": "4160",
+      "rowid": "rowqm5xi2",
+      "audience": "Public",
+      "total_count": 339521,
+      "failed_count": 6950
+     },
+     {
+      "name": "Reddit",
+      "status": "unpublished",
+      "orgid": "4160",
+      "rowid": "row1oiz24f1g",
+      "audience": "Public",
+      "total_count": 1733,
+      "failed_count": 1733
+     }
+    ],
+    "isCached": false
+   }
+  }
+ },
+ "pluginDetails": {
+  "rowk7lb9w": {
+   "2026-12-14..2026-12-14": {
+    "success": true,
+    "message": "Successfully get the plugin analytics",
+    "data": {
+     "data": {
+      "action": [
+       {
+        "name": "List Bases",
+        "totalRuns": 288,
+        "totalErrors": 0,
+        "totalFlowCount": 29,
+        "publishedVersionId": "rownsvevac5e",
+        "publishedVersion": "V6",
+        "visibility": true,
+        "actionId": "rowa08z2jnva",
+        "versionsData": [
+         {
+          "versionId": "V6",
+          "actionVersionId": "rownsvevac5e",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 0,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V3",
+          "actionVersionId": "rowb4wvnpimn",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 288,
+          "errorCount": 0,
+          "flowCount": 10,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       },
+       {
+        "name": "Create Field",
+        "totalRuns": 50,
+        "totalErrors": 50,
+        "totalFlowCount": 0,
+        "publishedVersionId": null,
+        "publishedVersion": null,
+        "visibility": null,
+        "actionId": "row1iqquyy33",
+        "versionsData": [
+         {
+          "versionId": "V2",
+          "actionVersionId": "rowwnzpqvug5",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 50,
+          "errorCount": 50,
+          "flowCount": 0,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": null,
+        "status": "deleted"
+       }
+      ],
+      "trigger": [
+       {
+        "name": "Record Created Or Updated",
+        "totalRuns": 1656,
+        "totalErrors": 1548,
+        "totalFlowCount": 1269,
+        "publishedVersionId": "rowwwnxztpx5",
+        "publishedVersion": "V11",
+        "visibility": true,
+        "actionId": "rowrk0go1i82",
+        "versionsData": [
+         {
+          "versionId": "V13",
+          "actionVersionId": "rownm8atktxg",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 0,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V12",
+          "actionVersionId": "row9zbk3lpu0",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 108,
+          "errorCount": 0,
+          "flowCount": 1,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V11",
+          "actionVersionId": "rowwwnxztpx5",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 2,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V10",
+          "actionVersionId": "rowwbhe8g8n9",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 648,
+          "errorCount": 648,
+          "flowCount": 10,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V9",
+          "actionVersionId": "rowwiw7ol06r",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 540,
+          "errorCount": 540,
+          "flowCount": 9,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V8",
+          "actionVersionId": "row8vjs2aba3",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 216,
+          "errorCount": 216,
+          "flowCount": 4,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V7",
+          "actionVersionId": "rowsq9rtooli",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 181,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V6",
+          "actionVersionId": "rowz312thlii",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 144,
+          "errorCount": 144,
+          "flowCount": 3,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       }
+      ]
+     },
+     "isCached": false
+    }
+   },
+   "2026-12-07..2026-12-13": {
+    "success": true,
+    "message": "Successfully get the plugin analytics",
+    "data": {
+     "data": {
+      "action": [
+       {
+        "name": "List Bases",
+        "totalRuns": 2016,
+        "totalErrors": 0,
+        "totalFlowCount": 29,
+        "publishedVersionId": "rownsvevac5e",
+        "publishedVersion": "V6",
+        "visibility": true,
+        "actionId": "rowa08z2jnva",
+        "versionsData": [
+         {
+          "versionId": "V6",
+          "actionVersionId": "rownsvevac5e",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 0,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V3",
+          "actionVersionId": "rowb4wvnpimn",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 2016,
+          "errorCount": 0,
+          "flowCount": 10,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       },
+       {
+        "name": "Create Field",
+        "totalRuns": 350,
+        "totalErrors": 350,
+        "totalFlowCount": 0,
+        "publishedVersionId": null,
+        "publishedVersion": null,
+        "visibility": null,
+        "actionId": "row1iqquyy33",
+        "versionsData": [
+         {
+          "versionId": "V2",
+          "actionVersionId": "rowwnzpqvug5",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 350,
+          "errorCount": 350,
+          "flowCount": 0,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": null,
+        "status": "deleted"
+       }
+      ],
+      "trigger": [
+       {
+        "name": "Record Created Or Updated",
+        "totalRuns": 11592,
+        "totalErrors": 10836,
+        "totalFlowCount": 1269,
+        "publishedVersionId": "rowwwnxztpx5",
+        "publishedVersion": "V11",
+        "visibility": true,
+        "actionId": "rowrk0go1i82",
+        "versionsData": [
+         {
+          "versionId": "V13",
+          "actionVersionId": "rownm8atktxg",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 0,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V12",
+          "actionVersionId": "row9zbk3lpu0",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 756,
+          "errorCount": 0,
+          "flowCount": 1,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V11",
+          "actionVersionId": "rowwwnxztpx5",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 2,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V10",
+          "actionVersionId": "rowwbhe8g8n9",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 4536,
+          "errorCount": 4536,
+          "flowCount": 10,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V9",
+          "actionVersionId": "rowwiw7ol06r",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 3780,
+          "errorCount": 3780,
+          "flowCount": 9,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V8",
+          "actionVersionId": "row8vjs2aba3",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 1512,
+          "errorCount": 1512,
+          "flowCount": 4,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V7",
+          "actionVersionId": "rowsq9rtooli",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 181,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V6",
+          "actionVersionId": "rowz312thlii",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 1008,
+          "errorCount": 1008,
+          "flowCount": 3,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       }
+      ]
+     },
+     "isCached": false
+    }
+   },
+   "*": {
+    "success": true,
+    "message": "Successfully get the plugin analytics",
+    "data": {
+     "data": {
+      "action": [
+       {
+        "name": "List Bases",
+        "totalRuns": 288,
+        "totalErrors": 0,
+        "totalFlowCount": 29,
+        "publishedVersionId": "rownsvevac5e",
+        "publishedVersion": "V6",
+        "visibility": true,
+        "actionId": "rowa08z2jnva",
+        "versionsData": [
+         {
+          "versionId": "V6",
+          "actionVersionId": "rownsvevac5e",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 0,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V3",
+          "actionVersionId": "rowb4wvnpimn",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 288,
+          "errorCount": 0,
+          "flowCount": 10,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       },
+       {
+        "name": "Create Field",
+        "totalRuns": 50,
+        "totalErrors": 50,
+        "totalFlowCount": 0,
+        "publishedVersionId": null,
+        "publishedVersion": null,
+        "visibility": null,
+        "actionId": "row1iqquyy33",
+        "versionsData": [
+         {
+          "versionId": "V2",
+          "actionVersionId": "rowwnzpqvug5",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 50,
+          "errorCount": 50,
+          "flowCount": 0,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": null,
+        "status": "deleted"
+       }
+      ],
+      "trigger": [
+       {
+        "name": "Record Created Or Updated",
+        "totalRuns": 1656,
+        "totalErrors": 1548,
+        "totalFlowCount": 1269,
+        "publishedVersionId": "rowwwnxztpx5",
+        "publishedVersion": "V11",
+        "visibility": true,
+        "actionId": "rowrk0go1i82",
+        "versionsData": [
+         {
+          "versionId": "V13",
+          "actionVersionId": "rownm8atktxg",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 0,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V12",
+          "actionVersionId": "row9zbk3lpu0",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 108,
+          "errorCount": 0,
+          "flowCount": 1,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V11",
+          "actionVersionId": "rowwwnxztpx5",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 2,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V10",
+          "actionVersionId": "rowwbhe8g8n9",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 648,
+          "errorCount": 648,
+          "flowCount": 10,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V9",
+          "actionVersionId": "rowwiw7ol06r",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 540,
+          "errorCount": 540,
+          "flowCount": 9,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V8",
+          "actionVersionId": "row8vjs2aba3",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 216,
+          "errorCount": 216,
+          "flowCount": 4,
+          "verificationstatus": "NOT_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V7",
+          "actionVersionId": "rowsq9rtooli",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 0,
+          "errorCount": 0,
+          "flowCount": 181,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         },
+         {
+          "versionId": "V6",
+          "actionVersionId": "rowz312thlii",
+          "authVersionId": "rowtogryf9mm",
+          "runsCount": 144,
+          "errorCount": 144,
+          "flowCount": 3,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       }
+      ]
+     },
+     "isCached": false
+    }
+   }
+  },
+  "rowbu58rc": {
+   "*": {
+    "success": true,
+    "message": "ok",
+    "data": {
+     "data": {
+      "action": [
+       {
+        "name": "Send Message",
+        "totalRuns": 121034,
+        "totalErrors": 11102,
+        "totalFlowCount": 500,
+        "publishedVersionId": "rowslackv9",
+        "publishedVersion": "V9",
+        "visibility": true,
+        "actionId": "rowslackact1",
+        "versionsData": [
+         {
+          "versionId": "V9",
+          "actionVersionId": "rowslackv9",
+          "authVersionId": "rowx",
+          "runsCount": 121034,
+          "errorCount": 11102,
+          "flowCount": 500,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       }
+      ],
+      "trigger": []
+     },
+     "isCached": false
+    }
+   }
+  },
+  "rowo0bqrhj5g": {
+   "*": {
+    "success": true,
+    "message": "ok",
+    "data": {
+     "data": {
+      "action": [
+       {
+        "name": "Send Email",
+        "totalRuns": 45120,
+        "totalErrors": 1830,
+        "totalFlowCount": 500,
+        "publishedVersionId": "rowgmailv9",
+        "publishedVersion": "V9",
+        "visibility": true,
+        "actionId": "rowgmailact1",
+        "versionsData": [
+         {
+          "versionId": "V9",
+          "actionVersionId": "rowgmailv9",
+          "authVersionId": "rowx",
+          "runsCount": 45120,
+          "errorCount": 1830,
+          "flowCount": 500,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       }
+      ],
+      "trigger": []
+     },
+     "isCached": false
+    }
+   }
+  },
+  "rowqm5xi2": {
+   "*": {
+    "success": true,
+    "message": "ok",
+    "data": {
+     "data": {
+      "action": [
+       {
+        "name": "Add Row",
+        "totalRuns": 48210,
+        "totalErrors": 980,
+        "totalFlowCount": 500,
+        "publishedVersionId": "rowsheetv9",
+        "publishedVersion": "V9",
+        "visibility": true,
+        "actionId": "rowsheetact1",
+        "versionsData": [
+         {
+          "versionId": "V9",
+          "actionVersionId": "rowsheetv9",
+          "authVersionId": "rowx",
+          "runsCount": 48210,
+          "errorCount": 980,
+          "flowCount": 500,
+          "verificationstatus": "L1_VERIFIED",
+          "isDeleted": null
+         }
+        ],
+        "verificationstatus": "L1_VERIFIED",
+        "status": "published"
+       }
+      ],
+      "trigger": []
+     },
+     "isCached": false
+    }
+   }
+  }
+ },
+ "errorCodes": {
+  "rowwbhe8g8n9": {
+   "sheduleTrigger": {
+    "success": true,
+    "message": "Successfully get action version status code analytics",
+    "data": {
+     "data": [
+      {
+       "id": "rowwbhe8g8n9",
+       "status": 400,
+       "count": "216",
+       "org_id": "77504"
+      },
+      {
+       "id": "rowwbhe8g8n9",
+       "status": 401,
+       "count": "108",
+       "org_id": "69643"
+      },
+      {
+       "id": "rowwbhe8g8n9",
+       "status": 401,
+       "count": "108",
+       "org_id": "5593"
+      },
+      {
+       "id": "rowwbhe8g8n9",
+       "status": 401,
+       "count": "108",
+       "org_id": "54137"
+      },
+      {
+       "id": "rowwbhe8g8n9",
+       "status": 401,
+       "count": "108",
+       "org_id": "63412"
+      }
+     ],
+     "isCached": false
+    }
+   }
+  },
+  "rowwiw7ol06r": {
+   "sheduleTrigger": {
+    "success": true,
+    "message": "Successfully get action version status code analytics",
+    "data": {
+     "data": [
+      {
+       "id": "rowwiw7ol06r",
+       "status": 400,
+       "count": "180",
+       "org_id": "77504"
+      },
+      {
+       "id": "rowwiw7ol06r",
+       "status": 401,
+       "count": "90",
+       "org_id": "69643"
+      },
+      {
+       "id": "rowwiw7ol06r",
+       "status": 401,
+       "count": "90",
+       "org_id": "5593"
+      },
+      {
+       "id": "rowwiw7ol06r",
+       "status": 401,
+       "count": "90",
+       "org_id": "54137"
+      },
+      {
+       "id": "rowwiw7ol06r",
+       "status": 401,
+       "count": "90",
+       "org_id": "63412"
+      }
+     ],
+     "isCached": false
+    }
+   }
+  },
+  "row8vjs2aba3": {
+   "sheduleTrigger": {
+    "success": true,
+    "message": "Successfully get action version status code analytics",
+    "data": {
+     "data": [
+      {
+       "id": "row8vjs2aba3",
+       "status": 400,
+       "count": "72",
+       "org_id": "77504"
+      },
+      {
+       "id": "row8vjs2aba3",
+       "status": 401,
+       "count": "36",
+       "org_id": "69643"
+      },
+      {
+       "id": "row8vjs2aba3",
+       "status": 401,
+       "count": "36",
+       "org_id": "5593"
+      },
+      {
+       "id": "row8vjs2aba3",
+       "status": 401,
+       "count": "36",
+       "org_id": "54137"
+      },
+      {
+       "id": "row8vjs2aba3",
+       "status": 401,
+       "count": "36",
+       "org_id": "63412"
+      }
+     ],
+     "isCached": false
+    }
+   }
+  },
+  "rowz312thlii": {
+   "sheduleTrigger": {
+    "success": true,
+    "message": "Successfully get action version status code analytics",
+    "data": {
+     "data": [
+      {
+       "id": "rowz312thlii",
+       "status": 400,
+       "count": "48",
+       "org_id": "77504"
+      },
+      {
+       "id": "rowz312thlii",
+       "status": 401,
+       "count": "24",
+       "org_id": "69643"
+      },
+      {
+       "id": "rowz312thlii",
+       "status": 401,
+       "count": "24",
+       "org_id": "5593"
+      },
+      {
+       "id": "rowz312thlii",
+       "status": 401,
+       "count": "24",
+       "org_id": "54137"
+      },
+      {
+       "id": "rowz312thlii",
+       "status": 401,
+       "count": "24",
+       "org_id": "63412"
+      }
+     ],
+     "isCached": false
+    }
+   }
+  },
+  "*": {
+   "*": {
+    "success": true,
+    "message": "ok",
+    "data": {
+     "data": [],
+     "isCached": false
+    }
+   }
+  }
+ },
+ "logs": {
+  "*": {
+   "401": {
+    "success": true,
+    "message": "ok",
+    "data": {
+     "data": [
+      {
+       "id": "log1",
+       "status": 401,
+       "createdAt": "2026-12-14T01:15:00Z",
+       "input": {
+        "baseId": "appQ7xYzK2mN4pL8s",
+        "email": "owner1@customer-shop.example",
+        "table": "Orders"
+       },
+       "headers": {
+        "authorization": "Bearer patFAKEFAKEFAKEFAKE1234567890"
+       },
+       "response": {
+        "error": {
+         "type": "AUTHENTICATION_REQUIRED",
+         "message": "Authentication required"
+        }
+       }
+      },
+      {
+       "id": "log2",
+       "status": 401,
+       "createdAt": "2026-12-14T02:15:00Z",
+       "input": {
+        "baseId": "appQ7xYzK2mN4pL8s",
+        "email": "owner2@customer-shop.example",
+        "table": "Orders"
+       },
+       "headers": {
+        "authorization": "Bearer patFAKEFAKEFAKEFAKE1234567890"
+       },
+       "response": {
+        "error": {
+         "type": "AUTHENTICATION_REQUIRED",
+         "message": "Authentication required"
+        }
+       }
+      },
+      {
+       "id": "log3",
+       "status": 401,
+       "createdAt": "2026-12-14T03:15:00Z",
+       "input": {
+        "baseId": "appQ7xYzK2mN4pL8s",
+        "email": "owner3@customer-shop.example",
+        "table": "Orders"
+       },
+       "headers": {
+        "authorization": "Bearer patFAKEFAKEFAKEFAKE1234567890"
+       },
+       "response": {
+        "error": {
+         "type": "AUTHENTICATION_REQUIRED",
+         "message": "Authentication required"
+        }
+       }
+      },
+      {
+       "id": "log4",
+       "status": 401,
+       "createdAt": "2026-12-14T04:15:00Z",
+       "input": {
+        "baseId": "appQ7xYzK2mN4pL8s",
+        "email": "owner4@customer-shop.example",
+        "table": "Orders"
+       },
+       "headers": {
+        "authorization": "Bearer patFAKEFAKEFAKEFAKE1234567890"
+       },
+       "response": {
+        "error": {
+         "type": "AUTHENTICATION_REQUIRED",
+         "message": "Authentication required"
+        }
+       }
+      },
+      {
+       "id": "log5",
+       "status": 401,
+       "createdAt": "2026-12-14T05:15:00Z",
+       "input": {
+        "baseId": "appQ7xYzK2mN4pL8s",
+        "email": "owner5@customer-shop.example",
+        "table": "Orders"
+       },
+       "headers": {
+        "authorization": "Bearer patFAKEFAKEFAKEFAKE1234567890"
+       },
+       "response": {
+        "error": {
+         "type": "AUTHENTICATION_REQUIRED",
+         "message": "Authentication required"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "400": {
+    "success": true,
+    "message": "ok",
+    "data": {
+     "data": [
+      {
+       "id": "log41",
+       "status": 400,
+       "createdAt": "2026-12-14T11:02:00Z",
+       "input": {
+        "baseId": "appDeletedBase0001",
+        "phone": "+91 98765 43210",
+        "contact": "buyer@example.org"
+       },
+       "response": {
+        "error": {
+         "type": "INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND",
+         "message": "Invalid permissions, or the requested model was not found. Check that both your user and your token have the required permissions, and that the model names and/or ids are correct."
+        }
+       }
+      },
+      {
+       "id": "log42",
+       "status": 400,
+       "createdAt": "2026-12-14T12:02:00Z",
+       "input": {
+        "baseId": "appDeletedBase0001",
+        "phone": "+91 98765 43210",
+        "contact": "buyer@example.org"
+       },
+       "response": {
+        "error": {
+         "type": "INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND",
+         "message": "Invalid permissions, or the requested model was not found. Check that both your user and your token have the required permissions, and that the model names and/or ids are correct."
+        }
+       }
+      },
+      {
+       "id": "log43",
+       "status": 400,
+       "createdAt": "2026-12-14T13:02:00Z",
+       "input": {
+        "baseId": "appDeletedBase0001",
+        "phone": "+91 98765 43210",
+        "contact": "buyer@example.org"
+       },
+       "response": {
+        "error": {
+         "type": "INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND",
+         "message": "Invalid permissions, or the requested model was not found. Check that both your user and your token have the required permissions, and that the model names and/or ids are correct."
+        }
+       }
+      }
+     ]
+    }
+   },
+   "*": {
+    "success": true,
+    "message": "ok",
+    "data": {
+     "data": []
+    }
+   }
+  }
+ },
+ "actionVersions": {
+  "rowrk0go1i82": {
+   "success": true,
+   "message": "Successfully Find entry of action",
+   "data": {
+    "data": [
+     {
+      "rowid": "rowz312thlii",
+      "versionid": "V6",
+      "status": "published",
+      "verificationstatus": "L1_VERIFIED",
+      "isdeleted": null,
+      "perform": "// Airtable \"Record Created Or Updated\" (polling trigger)\nconst since = context.inputData.lastPolledAt || new Date(Date.now() - 15 * 60 * 1000).toISOString()\nconst res = await axios.get(`https://api.airtable.com/v0/${context.inputData.baseId}/${encodeURIComponent(context.inputData.tableId)}`, {\n  params: { filterByFormula: `LAST_MODIFIED_TIME() >= '${since}'`, pageSize: 100 }\n})\nreturn res.data.records"
+     },
+     {
+      "rowid": "row8vjs2aba3",
+      "versionid": "V8",
+      "status": "drafted",
+      "verificationstatus": "NOT_VERIFIED",
+      "isdeleted": null,
+      "perform": "// Airtable \"Record Created Or Updated\" (polling trigger)\nconst since = context.inputData.lastPolledAt || new Date(Date.now() - 15 * 60 * 1000).toISOString()\nconst res = await axios.get(`https://api.airtable.com/v0/${context.inputData.baseId}/${encodeURIComponent(context.inputData.tableId)}`, {\n  params: { filterByFormula: `LAST_MODIFIED_TIME() >= '${since}'`, pageSize: 100 }\n})\nreturn res.data.records"
+     },
+     {
+      "rowid": "rowwiw7ol06r",
+      "versionid": "V9",
+      "status": "published",
+      "verificationstatus": "L1_VERIFIED",
+      "isdeleted": null,
+      "perform": "// Airtable \"Record Created Or Updated\" (polling trigger)\nconst since = context.inputData.lastPolledAt || new Date(Date.now() - 15 * 60 * 1000).toISOString()\nconst res = await axios.get(`https://api.airtable.com/v0/${context.inputData.baseId}/${encodeURIComponent(context.inputData.tableId)}`, {\n  params: { filterByFormula: `LAST_MODIFIED_TIME() >= '${since}'`, pageSize: 100 }\n})\nreturn res.data.records"
+     },
+     {
+      "rowid": "rowwbhe8g8n9",
+      "versionid": "V10",
+      "status": "published",
+      "verificationstatus": "L1_VERIFIED",
+      "isdeleted": null,
+      "perform": "// Airtable \"Record Created Or Updated\" (polling trigger)\nconst since = context.inputData.lastPolledAt || new Date(Date.now() - 15 * 60 * 1000).toISOString()\nconst res = await axios.get(`https://api.airtable.com/v0/${context.inputData.baseId}/${encodeURIComponent(context.inputData.tableId)}`, {\n  params: { filterByFormula: `LAST_MODIFIED_TIME() >= '${since}'`, pageSize: 100 }\n})\nreturn res.data.records"
+     },
+     {
+      "rowid": "rowwwnxztpx5",
+      "versionid": "V11",
+      "status": "published",
+      "verificationstatus": "L1_VERIFIED",
+      "isdeleted": null,
+      "perform": "// Airtable \"Record Created Or Updated\" (polling trigger)\nconst since = context.inputData.lastPolledAt || new Date(Date.now() - 15 * 60 * 1000).toISOString()\nconst res = await axios.get(`https://api.airtable.com/v0/${context.inputData.baseId}/${encodeURIComponent(context.inputData.tableId)}`, {\n  params: { filterByFormula: `LAST_MODIFIED_TIME() >= '${since}'`, pageSize: 100, offset: context.inputData.offset }\n})\nreturn res.data.records"
+     },
+     {
+      "rowid": "row9zbk3lpu0",
+      "versionid": "V12",
+      "status": "published",
+      "verificationstatus": "NOT_VERIFIED",
+      "isdeleted": null,
+      "perform": "// Airtable \"Record Created Or Updated\" (polling trigger)\nconst since = context.inputData.lastPolledAt || new Date(Date.now() - 15 * 60 * 1000).toISOString()\nconst res = await axios.get(`https://api.airtable.com/v0/${context.inputData.baseId}/${encodeURIComponent(context.inputData.tableId)}`, {\n  params: { filterByFormula: `LAST_MODIFIED_TIME() >= '${since}'`, pageSize: 100, offset: context.inputData.offset }\n})\nreturn res.data.records"
+     }
+    ],
+    "isCached": false
+   }
+  },
+  "*": {
+   "success": true,
+   "message": "Successfully Find entry of action",
+   "data": {
+    "data": [],
+    "isCached": false
+   }
+  }
+ }
+}
