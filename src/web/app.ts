@@ -2,9 +2,10 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import type { Env } from '../config/env.js'
 import type { Repo } from '../db/db.js'
 import { SLACK_ACTION_ID, type Slack } from '../embed/slack.js'
+import { EvalRunError, evaluateStoredRun } from '../agent/evalRun.js'
 import { WEBHOOK_SECRET_HEADER, type AiWebhookBody, type Runner } from '../agent/runner.js'
 import type { RunReport } from '../agent/toolDefs.js'
-import { FIXTURE_NAME } from '../fixtures/fixtureApi.js'
+import { FIXTURE_NAME, loadFixture } from '../fixtures/fixtureApi.js'
 import { addDays, isDate, yesterdayIST } from '../lib/dates.js'
 import { log } from '../log.js'
 import { createToolsRouter, secretsMatch, type ToolsDeps } from '../tools/router.js'
@@ -89,6 +90,35 @@ export function createApp(deps: AppDeps): express.Express {
       res.json({ run: { id: run.id, date: run.date, dry_run: run.dry_run === 1, fixture: run.fixture, status: run.status } })
     } catch (e) {
       res.status(409).json({ error: e instanceof Error ? e.message : String(e) })
+    }
+  })
+
+  /**
+   * Agent eval for hosts without a shell (Embarko). POST starts a real agent run on a recorded fixture (Slack captured,
+   * memory kept for the run only); GET checks the finished run and answers PASS/FAIL per check.
+   */
+  app.post('/admin/eval', adminOnly, express.json(), async (req, res) => {
+    if (!deps.runner) return res.status(503).json({ error: 'The agent is not configured' })
+    const name = typeof req.body?.fixture === 'string' ? req.body.fixture : 'airtable-2026-12'
+    if (!FIXTURE_NAME.test(name)) return res.status(400).json({ error: 'bad fixture name' })
+    try {
+      const fixture = loadFixture(name)
+      if (!fixture.expect) return res.status(400).json({ error: `Fixture ${name} has no "expect" block` })
+      const run = await deps.runner.start({ date: fixture.day, dryRun: true, fixture: name })
+      res.status(202).json({ run: { id: run.id, fixture: name, date: run.date }, result_url: `/admin/eval/${run.id}` })
+    } catch (e) {
+      res.status(409).json({ error: e instanceof Error ? e.message : String(e) })
+    }
+  })
+
+  app.get('/admin/eval/:id', adminOnly, (req, res) => {
+    try {
+      const result = evaluateStoredRun(repo, Number(req.params.id))
+      if (!result) return res.status(202).json({ status: 'running', note: 'The agent is still working; ask again in a few minutes.' })
+      res.json({ verdict: result.pass ? 'EVAL PASSED' : 'EVAL FAILED', ...result, trace: `/runs/${result.run.id}` })
+    } catch (e) {
+      if (e instanceof EvalRunError) return res.status(e.status).json({ error: e.message })
+      res.status(400).json({ error: e instanceof Error ? e.message : String(e) })
     }
   })
 
@@ -266,15 +296,23 @@ export function createApp(deps: AppDeps): express.Express {
     }
   })
 
+  let testInFlight = false
+  let lastTestAt = 0
   app.post('/connect-slack/test', adminOnly, async (_req, res) => {
     if (!deps.slack) return res.status(503).json({ error: 'not configured' })
+    // One test message per click: refuse a repeat while one is sending or within 10 s of the last.
+    if (testInFlight || Date.now() - lastTestAt < 10_000) return res.status(429).json({ error: 'A test message was just sent. Wait a few seconds.' })
+    testInFlight = true
     try {
       const text = '👋 Plug Health is connected. Daily summaries and alerts will appear in this channel.'
       const { ts } = await deps.slack.poster.post(text)
       repo.saveSlackPost({ ts, run_id: null, kind: 'guard', intended_kind: 'test', thread_ts: null, text_redacted: text, at: now().toISOString() })
+      lastTestAt = Date.now()
       res.json({ ok: true, ts })
     } catch (e) {
       res.status(400).json({ error: e instanceof Error ? e.message : String(e) })
+    } finally {
+      testInFlight = false
     }
   })
 
@@ -337,7 +375,12 @@ function connectScript(defaultChannel: string): string {
       .then(function (r) { return r.json(); }).then(function (d) { say('chmsg', d.ok ? 'Saved: ' + d.label : d.error); });
   };
   $('test').onclick = function () {
-    fetch('/connect-slack/test', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (d) { say('tmsg', d.ok ? 'Sent.' : d.error); });
+    var btn = $('test'); if (btn.disabled) return;
+    btn.disabled = true; say('tmsg', 'Sending…');
+    fetch('/connect-slack/test', { method: 'POST' }).then(function (r) { return r.json(); })
+      .then(function (d) { say('tmsg', d.ok ? 'Sent.' : d.error); })
+      .catch(function () { say('tmsg', 'Request failed'); })
+      .then(function () { setTimeout(function () { btn.disabled = false; }, 10000); });
   };
 })();`
 }

@@ -1,7 +1,6 @@
 import { loadDotEnv, readEnv } from '../config/env.js'
 import { createRepo, openDb } from '../db/db.js'
-import { evaluateRun } from '../agent/eval.js'
-import { isRunReport } from '../agent/toolDefs.js'
+import { evaluateStoredRun } from '../agent/evalRun.js'
 import { loadFixture } from '../fixtures/fixtureApi.js'
 import { admin, argValue, waitForRun } from './common.js'
 
@@ -23,17 +22,8 @@ async function main() {
   await waitForRun(env, run.id)
 
   const repo = createRepo(openDb(env.DB_PATH))
-  const row = repo.getRun(run.id)!
-  const report = row.final_json ? JSON.parse(row.final_json) : null
-  const decoys = Object.keys(fixture.pluginDetails).filter((id) => id !== fixture.expect!.plugin_id)
-  const result = evaluateRun({
-    report: isRunReport(report) ? report : null,
-    slackPosts: repo.slackPosts(run.id),
-    toolCalls: repo.toolCalls(run.id),
-    expect: fixture.expect,
-    decoyPluginIds: decoys,
-  })
-  console.log(`\nRun ${run.id}: ${row.status}, ${row.tool_calls} tool calls`)
+  const result = evaluateStoredRun(repo, run.id)!
+  console.log(`\nRun ${run.id}: ${result.run.status}, ${result.run.tool_calls} tool calls`)
   for (const c of result.checks) console.log(`${c.pass ? 'PASS' : 'FAIL'}  ${c.name}  (${c.detail})`)
   console.log(`\n${result.pass ? 'EVAL PASSED' : 'EVAL FAILED'}  · trace: http://localhost:${env.DASHBOARD_PORT}/runs/${run.id}`)
   process.exit(result.pass ? 0 : 1)
