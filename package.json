@@ -5,7 +5,7 @@
   "description": "Daily health checks for viaSocket plugs: read-only analytics, classification, AI diagnosis, Slack alerts and a dashboard.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

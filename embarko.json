@@ -1,5 +1,6 @@
 {
   "$schema": "https://embarko.ai/schema/embarko.json",
+  "appId": "cmxolfa2s04zu13xpy6jkisbf",
   "schedules": [
     {
       "cron": "0 9 * * *",
