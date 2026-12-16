@@ -205,12 +205,31 @@ describe('analytics tools on the Airtable fixture', () => {
   it('get_fleet_overview compares the day with the 7 days before, sorted by failed, published only', async () => {
     const { call, repo } = setup()
     const { result } = (await call('get_fleet_overview', { day: '2026-12-14' })).body
-    expect(result.previous_window).toEqual({ start: '2026-12-07', end: '2026-12-13' })
-    expect(result.columns).toEqual(['plugin_id', 'name', 'day_runs', 'day_failed', 'day_error_pct', 'prev7_runs', 'prev7_failed', 'prev7_error_pct'])
+    expect(result.window).toEqual({ start: '2026-12-14', end: '2026-12-14', days: 1 })
+    expect(result.previous_window).toEqual({ start: '2026-12-07', end: '2026-12-13', days: 7 })
+    expect(result.columns).toEqual(['plugin_id', 'name', 'runs', 'failed', 'error_pct', 'prev_runs', 'prev_failed', 'prev_error_pct'])
     expect(result.rows.map((r: unknown[]) => r[1])).toEqual(['Slack', 'Gmail', 'Airtable', 'Google Sheets'])
     const airtable = result.rows.find((r: unknown[]) => r[0] === 'rowk7lb9w')
     expect(airtable).toEqual(['rowk7lb9w', 'Airtable', 1944, 1548, 79.63, 13608, 10836, 79.63])
     expect(repo.getPlug('rowk7lb9w')).toMatchObject({ tier: 1 })
+  })
+
+  it('get_fleet_overview defaults to the run window and compares a week with the 7 days before it', async () => {
+    const { call, repo } = setup()
+    repo.db.prepare(`UPDATE agent_runs SET start_date = '2026-12-08', period = 'week'`).run() // the run now checks 12-08..12-14
+    const { result } = (await call('get_fleet_overview', {})).body
+    expect(result.window).toEqual({ start: '2026-12-08', end: '2026-12-14', days: 7 })
+    expect(result.previous_window).toEqual({ start: '2026-12-01', end: '2026-12-07', days: 7 })
+    const explicit = (await call('get_fleet_overview', { start: '2026-12-01', end: '2026-12-14' })).body.result
+    expect(explicit.window.days).toBe(14)
+    expect(explicit.previous_window).toEqual({ start: '2026-11-17', end: '2026-11-30', days: 14 })
+  })
+
+  it('get_fleet_overview refuses a backwards window, one longer than 31 days and days after the run', async () => {
+    const { call } = setup()
+    expect((await call('get_fleet_overview', { start: '2026-12-10', end: '2026-12-09' })).body.error).toMatch(/must not be after/)
+    expect((await call('get_fleet_overview', { start: '2026-10-01', end: '2026-12-14' })).body.error).toMatch(/At most 31 days/)
+    expect((await call('get_fleet_overview', { start: '2026-12-10', end: '2026-12-15' })).body.error).toMatch(/no data yet/)
   })
 
   it('get_fleet_overview leaves out disabled plugs and refuses future days', async () => {

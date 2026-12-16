@@ -3,10 +3,10 @@
   "appId": "cmxolfa2s04zu13xpy6jkisbf",
   "schedules": [
     {
-      "cron": "0 9 * * *",
-      "path": "/tasks/daily-agent-run",
+      "cron": "*/15 * * * *",
+      "path": "/tasks/tick",
       "timezone": "Asia/Kolkata",
-      "name": "Plug Health daily agent run"
+      "name": "Plug Health schedule check"
     }
   ]
 }

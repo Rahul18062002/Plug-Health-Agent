@@ -16,9 +16,14 @@ const TYPE: Field = {
 export const TOOL_DEFS: Record<ToolName, Def> = {
   get_fleet_overview: {
     description:
-      'Start every run with this. Per live plug: runs, failed and error % for the day and for the 7 days before it, sorted by failed runs. Read-only.',
-    fields: { day: DATE('The day to check'), limit: { type: 'number', description: 'Rows to return, default 60, max 200' } },
-    required: ['day'],
+      "Start every run with this. Per live plug: runs, failed and error % for the window and for the window before it (a single day is compared with the 7 days before it), sorted by failed runs. Give `day` for one day, or `start` and `end` (≤ 31 days). Read-only.",
+    fields: {
+      day: DATE('One day to check (for a one-day run)'),
+      start: DATE('First day of the window (weekly and monthly runs)'),
+      end: DATE('Last day of the window'),
+      limit: { type: 'number', description: 'Rows to return, default 60, max 200' },
+    },
+    required: [],
   },
   list_live_plugs: {
     description: 'Live plugs by runs over the last N days, with tier and the owner Slack id. Read-only.',

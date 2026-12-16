@@ -1,6 +1,7 @@
 import cron from 'node-cron'
 import { loadDotEnv, readEnv } from './config/env.js'
-import { TIME_ZONE, yesterdayIST } from './lib/dates.js'
+import { scheduleTick } from './agent/scheduler.js'
+import { TIME_ZONE } from './lib/dates.js'
 import { log } from './log.js'
 import { buildService, startupCheck } from './service.js'
 import { createApp } from './web/app.js'
@@ -40,20 +41,23 @@ async function main() {
 
   runner?.resumeRunning()
 
-  // The only schedule: wake the agent once a day at 09:00 IST. On a host with schedules (Embarko sets CRON_SECRET),
-  // the host calls GET /tasks/daily-agent-run instead (embarko.json), and no in-process timer runs.
+  // The wake-up: every 15 minutes the tick checks the schedule saved on the dashboard and starts a run only when one
+  // is due. On a host with schedules (Embarko sets CRON_SECRET), the host calls GET /tasks/tick instead
+  // (embarko.json), and no in-process timer runs.
   if (env.CRON_SECRET) {
-    log.info('Daily wake-up comes from the host scheduler (GET /tasks/daily-agent-run)')
+    log.info('Wake-up comes from the host scheduler (GET /tasks/tick every 15 minutes)')
   } else {
     cron.schedule(
-      '0 9 * * *',
+      '*/15 * * * *',
       () => {
-        if (!runner) return log.warn('Skipping the 09:00 run: the agent is not configured')
-        runner.start({ date: yesterdayIST(), dryRun: false }).catch((e) => log.error('The 09:00 agent run did not start', e))
+        scheduleTick({ repo: svc.repo, runner }).then(
+          (out) => out.started && log.info(`Scheduled run ${out.runId} started (${out.window?.period})`),
+          (e) => log.error('The scheduled agent run did not start', e),
+        )
       },
       { timezone: TIME_ZONE },
     )
-    log.info('Agent wake-up scheduled daily at 09:00 Asia/Kolkata')
+    log.info('Schedule check every 15 minutes (the schedule itself is set on the dashboard)')
   }
 }
 

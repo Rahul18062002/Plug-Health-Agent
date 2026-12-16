@@ -3,7 +3,7 @@ import { LIMITS } from '../config/limits.js'
 import type { AgentRunRow, Repo, SlackKind } from '../db/db.js'
 import type { SlackPoster } from '../embed/slack.js'
 import { plugsFromTop, rate, versionRows, publishedItems } from '../lib/analyticsShape.js'
-import { addDays, isDate } from '../lib/dates.js'
+import { addDays, daysInclusive, isDate } from '../lib/dates.js'
 import { logSample, redactCode, redactNote, redactSlackText } from '../privacy/redact.js'
 import type { AnalyticsApi, CodesType, ErrorCodeRow } from '../viasocket/analytics.js'
 
@@ -107,18 +107,31 @@ async function slackSend(
 
 export const TOOL_HANDLERS = {
   async get_fleet_overview(args: unknown, ctx: ToolContext) {
-    const { day, limit } = z
-      .object({ day: dateString, limit: z.coerce.number().int().min(1).max(200).default(60) })
+    const parsed = z
+      .object({
+        day: dateString.optional(),
+        start: dateString.optional(),
+        end: dateString.optional(),
+        limit: z.coerce.number().int().min(1).max(200).default(60),
+      })
       .parse(args)
-    notAfterRunDate(ctx, day)
-    const [today, before] = await Promise.all([
-      ctx.analytics.topPlugs(day, day),
-      ctx.analytics.topPlugs(addDays(day, -7), addDays(day, -1)),
-    ])
-    ctx.repo.upsertPlugs(plugsFromTop(before.length ? before : today, ctx.topPlugsLimit))
+    // The window: `day`, or `start`..`end`, or by default the run's own window (a day, a week or a month).
+    const start = parsed.day ?? parsed.start ?? ctx.run.start_date ?? ctx.run.date
+    const end = parsed.day ?? parsed.end ?? (parsed.start ? parsed.start : ctx.run.date)
+    const limit = parsed.limit
+    if (start > end) throw new ToolRefusal('start must not be after end')
+    notAfterRunDate(ctx, end)
+    const length = daysInclusive(start, end)
+    if (length > LIMITS.maxAnalyticsRangeDays) throw new ToolRefusal(`At most ${LIMITS.maxAnalyticsRangeDays} days per call.`)
+    // A single day is compared with the 7 days before it; a longer window with the same number of days before it.
+    const prevLength = length === 1 ? 7 : length
+    const prevStart = addDays(start, -prevLength)
+    const prevEnd = addDays(start, -1)
+    const [current, before] = await Promise.all([ctx.analytics.topPlugs(start, end), ctx.analytics.topPlugs(prevStart, prevEnd)])
+    ctx.repo.upsertPlugs(plugsFromTop(before.length ? before : current, ctx.topPlugsLimit))
     const disabled = ctx.repo.disabledPlugIds()
     const merged = new Map<string, { name: string; d: [number, number]; w: [number, number] }>()
-    for (const p of today) {
+    for (const p of current) {
       if (p.status !== 'published' || disabled.has(p.rowid)) continue
       merged.set(p.rowid, { name: p.name, d: [p.total_count, p.failed_count], w: [0, 0] })
     }
@@ -141,12 +154,12 @@ export const TOOL_HANDLERS = {
       ] as const)
       .sort((a, b) => b[3] - a[3] || b[2] - a[2])
     return {
-      day,
-      previous_window: { start: addDays(day, -7), end: addDays(day, -1) },
-      columns: ['plugin_id', 'name', 'day_runs', 'day_failed', 'day_error_pct', 'prev7_runs', 'prev7_failed', 'prev7_error_pct'],
+      window: { start, end, days: length },
+      previous_window: { start: prevStart, end: prevEnd, days: prevLength },
+      columns: ['plugin_id', 'name', 'runs', 'failed', 'error_pct', 'prev_runs', 'prev_failed', 'prev_error_pct'],
       rows: rows.slice(0, limit),
       plugs_total: rows.length,
-      note: 'Endpoint (a) lists at most 200 plugs per window, by runs. Sorted by day_failed.',
+      note: 'Endpoint (a) lists at most 200 plugs per window, by runs. Sorted by failed. prev_* is the comparison window.',
     }
   },
 

@@ -49,6 +49,8 @@ export interface AgentRunRow {
   status: RunStatus
   dry_run: number
   fixture: string | null
+  period: 'day' | 'week' | 'month'
+  start_date: string | null
   thread_id: string
   message_id: string | null
   followups: number
@@ -93,7 +95,15 @@ export function openDb(path: string): Db {
   const db = new Database(path)
   db.pragma('journal_mode = WAL')
   db.exec(SCHEMA_SQL)
+  migrate(db)
   return db
+}
+
+/** Columns added after the first release: databases made by an older version get them here (idempotent). */
+function migrate(db: Db): void {
+  const cols = (db.prepare(`PRAGMA table_info(agent_runs)`).all() as Array<{ name: string }>).map((c) => c.name)
+  if (!cols.includes('period')) db.exec(`ALTER TABLE agent_runs ADD COLUMN period TEXT NOT NULL DEFAULT 'day'`)
+  if (!cols.includes('start_date')) db.exec(`ALTER TABLE agent_runs ADD COLUMN start_date TEXT`)
 }
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
@@ -178,12 +188,19 @@ export function createRepo(db: Db) {
     },
 
     // ---- agent_runs ----
-    createRun(r: { date: string; startedAt: string; dryRun: boolean; fixture: string | null }): AgentRunRow {
+    createRun(r: {
+      date: string
+      startedAt: string
+      dryRun: boolean
+      fixture: string | null
+      period?: 'day' | 'week' | 'month'
+      startDate?: string | null
+    }): AgentRunRow {
       const info = db
         .prepare(
-          `INSERT INTO agent_runs (date, started_at, dry_run, fixture, thread_id) VALUES (?, ?, ?, ?, 'pending')`,
+          `INSERT INTO agent_runs (date, started_at, dry_run, fixture, period, start_date, thread_id) VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
         )
-        .run(r.date, r.startedAt, r.dryRun ? 1 : 0, r.fixture)
+        .run(r.date, r.startedAt, r.dryRun ? 1 : 0, r.fixture, r.period ?? 'day', r.startDate && r.startDate !== r.date ? r.startDate : null)
       const id = Number(info.lastInsertRowid)
       const threadId = `run-${r.date}-${id}`
       db.prepare(`UPDATE agent_runs SET thread_id = ? WHERE id = ?`).run(threadId, id)

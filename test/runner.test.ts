@@ -189,3 +189,25 @@ describe('agent runner', () => {
     expect(repo.recentRuns()[0]).toMatchObject({ status: 'failed', error: expect.stringContaining('402') })
   })
 })
+
+describe('weekly and monthly runs', () => {
+  it('a weekly run tells the agent the window, how to call the overview, and starts with a weekly message', async () => {
+    const { runner, sent, repo } = setup()
+    const run = await runner.start({ date: '2026-12-13', startDate: '2026-12-07', period: 'week', dryRun: false })
+    expect(run).toMatchObject({ period: 'week', start_date: '2026-12-07', date: '2026-12-13' })
+    const ask = sent[0]!
+    expect(ask.prompt).toContain('The window to check is 2026-12-07 to 2026-12-13 (7 days, a weekly run')
+    expect(ask.prompt).toContain('get_fleet_overview(start: "2026-12-07", end: "2026-12-13")')
+    expect(ask.prompt).not.toContain('get_fleet_overview(day:')
+    expect(ask.prompt).toContain('at most 31 days per call')
+    expect(ask.message).toMatch(/^Weekly run for 2026-12-07 to 2026-12-13\./)
+    expect(repo.getRun(run.id)!.thread_id).toBe(`run-2026-12-13-${run.id}`)
+  })
+
+  it('a monthly run says monthly and a daily run keeps the one-day wording', async () => {
+    const { runner, sent } = setup()
+    await runner.start({ date: '2026-12-14', startDate: '2026-11-15', period: 'month', dryRun: false })
+    expect(sent[0]!.prompt).toContain('(30 days, a monthly run')
+    expect(sent[0]!.message).toMatch(/^Monthly run for 2026-11-15 to 2026-12-14\./)
+  })
+})

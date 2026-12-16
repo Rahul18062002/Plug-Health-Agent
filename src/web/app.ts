@@ -3,6 +3,8 @@ import type { Env } from '../config/env.js'
 import type { Repo } from '../db/db.js'
 import { SLACK_ACTION_ID, type Slack } from '../embed/slack.js'
 import { EvalRunError, evaluateStoredRun } from '../agent/evalRun.js'
+import { saveSchedule, scheduleStatus, scheduleTick } from '../agent/scheduler.js'
+import { describeSchedule, validateSchedule, WEEKDAYS, windowEndingOn, type Period } from '../lib/schedule.js'
 import type { AnalyticsApi } from '../viasocket/analytics.js'
 import { WEBHOOK_SECRET_HEADER, type AiWebhookBody, type Runner } from '../agent/runner.js'
 import type { RunReport } from '../agent/toolDefs.js'
@@ -54,17 +56,20 @@ export function createApp(deps: AppDeps): express.Express {
     deps.runner.onWebhook(runId, req.body as AiWebhookBody).catch((e) => log.error(`Webhook for run ${runId} failed`, e))
   })
 
-  // The daily wake-up when the host runs schedules (Embarko calls it with Bearer CRON_SECRET at 09:00 IST).
-  app.get('/tasks/daily-agent-run', async (req, res) => {
+  // The wake-up when the host runs schedules (Embarko calls it every 15 minutes with Bearer CRON_SECRET). It starts a
+  // run only when the schedule saved on the dashboard says one is due. The old path stays so a deploy that still
+  // lists it keeps working.
+  const tick = async (req: Request, res: Response) => {
     if (!env.CRON_SECRET || !secretsMatch(req.get('authorization'), `Bearer ${env.CRON_SECRET}`)) return res.sendStatus(401)
-    if (!deps.runner) return res.status(503).send(deps.setupNotice ?? 'The agent is not configured')
     try {
-      const run = await deps.runner.start({ date: yesterdayIST(now()), dryRun: false })
-      res.status(202).send(`Started agent run ${run.id} for ${run.date}`)
+      const out = await scheduleTick({ repo, runner: deps.runner, now })
+      res.status(out.started ? 202 : 200).send(out.started ? `Started agent run ${out.runId} (${out.window?.period}, ${out.window?.start} to ${out.window?.end})` : `No run: ${out.reason}`)
     } catch (e) {
-      res.status(409).send(e instanceof Error ? e.message : String(e))
+      res.status(deps.runner ? 500 : 503).send(e instanceof Error ? e.message : String(e))
     }
-  })
+  }
+  app.get('/tasks/tick', tick)
+  app.get('/tasks/daily-agent-run', tick)
 
   // Basic auth for everything else when DASHBOARD_PASSWORD is set.
   app.use((req, res, next) => {
@@ -86,14 +91,66 @@ export function createApp(deps: AppDeps): express.Express {
     if (!deps.runner) return res.status(503).json({ error: 'The agent is not configured' })
     const date = typeof req.body?.date === 'string' ? req.body.date : yesterdayIST(now())
     const fixture = typeof req.body?.fixture === 'string' ? req.body.fixture : null
-    if (!isDate(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' })
+    const period = req.body?.period === undefined ? 'day' : req.body.period
+    if (!isDate(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD (the last day to check)' })
+    if (period !== 'day' && period !== 'week' && period !== 'month') return res.status(400).json({ error: 'period must be day, week or month' })
     if (fixture && !FIXTURE_NAME.test(fixture)) return res.status(400).json({ error: 'bad fixture name' })
+    if (fixture && period !== 'day') return res.status(400).json({ error: 'fixture runs are one-day runs' })
     try {
-      const run = await deps.runner.start({ date, dryRun: Boolean(req.body?.dryRun), fixture })
-      res.json({ run: { id: run.id, date: run.date, dry_run: run.dry_run === 1, fixture: run.fixture, status: run.status } })
+      const window = windowEndingOn(period as Period, date)
+      const run = await deps.runner.start({ date: window.end, startDate: window.start, period: window.period, dryRun: Boolean(req.body?.dryRun), fixture })
+      res.json({ run: { id: run.id, date: run.date, start_date: run.start_date, period: run.period, dry_run: run.dry_run === 1, fixture: run.fixture, status: run.status } })
     } catch (e) {
       res.status(409).json({ error: e instanceof Error ? e.message : String(e) })
     }
+  })
+
+  // ---- schedule (what the dashboard's Schedule page reads and saves) ----
+  app.get('/admin/schedule', adminOnly, (_req, res) => {
+    const st = scheduleStatus(repo, now())
+    res.json({ ...st, description: describeSchedule(st.schedule) })
+  })
+
+  app.post('/admin/schedule', adminOnly, express.json(), (req, res) => {
+    const v = validateSchedule(req.body)
+    if (!v.ok) return res.status(400).json({ error: v.error })
+    saveSchedule(repo, v.value, now())
+    const st = scheduleStatus(repo, now())
+    res.json({ ok: true, ...st, description: describeSchedule(st.schedule) })
+  })
+
+  app.get('/schedule', adminOnly, (_req, res) => {
+    const st = scheduleStatus(repo, now())
+    const s = st.schedule
+    const sel = (v: unknown, cur: unknown) => (String(v) === String(cur) ? 'selected' : '')
+    const next = st.next ? `${st.next.date} at ${st.next.time} IST` : 'none'
+    res.send(
+      page(
+        'Schedule',
+        html`<h1>Schedule</h1>
+        <p class="muted">When the agent runs by itself. Times are India time (IST). Saving takes effect at once: no redeploy.</p>
+        <div class="card">
+          <p id="desc"><b>${describeSchedule(s)}</b></p>
+          <p class="muted">Next run: <span id="next">${next}</span> · Last scheduled run: <span id="last">${st.lastFired ?? 'never'}</span></p>
+        </div>
+        <h2>Change it</h2>
+        <p><label>Repeat <select id="frequency">
+          <option value="off" ${sel('off', s.frequency)}>Off</option>
+          <option value="daily" ${sel('daily', s.frequency)}>Daily</option>
+          <option value="weekly" ${sel('weekly', s.frequency)}>Weekly</option>
+          <option value="monthly" ${sel('monthly', s.frequency)}>Monthly</option></select></label>
+        <label id="wd-wrap"> on <select id="weekday">${WEEKDAYS.map((d, i) => html`<option value="${i}" ${sel(i, s.weekday)}>${d}</option>`)}</select></label>
+        <label id="md-wrap"> on day <select id="monthday">${Array.from({ length: 28 }, (_, i) => html`<option value="${i + 1}" ${sel(i + 1, s.monthday)}>${i + 1}</option>`)}</select> of the month</label>
+        <label> at <input id="time" type="time" step="900" value="${s.time}"></label>
+        <button class="primary" id="save">Save</button> <span id="msg" class="muted"></span></p>
+        <p class="muted">Daily checks yesterday. Weekly checks the last 7 days. Monthly checks since the same day last month. Today is never checked, because its data is not complete. The host looks every 15 minutes, so a run starts within 15 minutes of the chosen time.</p>
+        <h2>Run now</h2>
+        <p><label>Check <select id="rperiod"><option value="day">yesterday</option><option value="week">the last 7 days</option><option value="month">the last month</option></select></label>
+        <label><input id="rdry" type="checkbox" checked> dry run (nothing is posted to Slack)</label>
+        <button id="run">Run now</button> <span id="rmsg" class="muted"></span></p>`,
+        scheduleScript(),
+      ),
+    )
   })
 
   /**
@@ -131,6 +188,28 @@ export function createApp(deps: AppDeps): express.Express {
    */
   app.get('/admin/probe', adminOnly, async (req, res) => {
     if (!deps.analytics) return res.status(503).json({ error: 'analytics not configured' })
+    // ?grid=1&from=2026-12-12&to=2026-12-16: every start/end pair between two dates (at most 7 days), to read the
+    // API's window rule off real numbers.
+    if (req.query.grid) {
+      const from = typeof req.query.from === 'string' ? req.query.from : addDays(todayIST(now()), -4)
+      const to = typeof req.query.to === 'string' ? req.query.to : todayIST(now())
+      if (!isDate(from) || !isDate(to) || from > to || addDays(from, 6) < to) return res.status(400).json({ error: 'from and to must be dates at most 7 days apart' })
+      try {
+        const dates: string[] = []
+        for (let d = from; d <= to; d = addDays(d, 1)) dates.push(d)
+        const cells = []
+        for (const startTime of dates) {
+          for (const endTime of dates) {
+            if (endTime < startTime) continue
+            const rows = await deps.analytics.topPlugsRaw(startTime, endTime)
+            cells.push({ startTime, endTime, plugs: rows.length, total_runs: rows.reduce((n, r) => n + r.total_count, 0), slack_runs: rows.find((r) => r.rowid === 'rowbu58rc')?.total_count ?? null })
+          }
+        }
+        return res.json({ now: now().toISOString(), cells })
+      } catch (e) {
+        return res.status(502).json({ error: e instanceof Error ? e.message : String(e) })
+      }
+    }
     const day = typeof req.query.day === 'string' ? req.query.day : yesterdayIST(now())
     if (!isDate(day)) return res.status(400).json({ error: 'day must be YYYY-MM-DD' })
     const windows: Array<[string, string]> = [
@@ -177,7 +256,7 @@ export function createApp(deps: AppDeps): express.Express {
     const report = last?.final_json ? (JSON.parse(last.final_json) as RunReport) : null
     const tiles = last
       ? html`<div class="tiles">
-          <div class="card tile"><div class="n status ${last.status}">${last.status}</div><div class="l">Last run · ${last.date}${last.dry_run ? ' · dry run' : ''}</div></div>
+          <div class="card tile"><div class="n status ${last.status}">${last.status}</div><div class="l">Last run · ${windowLabel(last)}${last.dry_run ? ' · dry run' : ''}</div></div>
           <div class="card tile"><div class="n">${last.red}</div><div class="l">🔴 Act now</div></div>
           <div class="card tile"><div class="n">${last.orange}</div><div class="l">🟠 Watch</div></div>
           <div class="card tile"><div class="n">${last.white}</div><div class="l">⚪ Customer-side</div></div>
@@ -217,7 +296,7 @@ export function createApp(deps: AppDeps): express.Express {
     res.send(
       page(
         `Run ${run.id}`,
-        html`<h1>Run ${run.id} · ${run.date}</h1>
+        html`<h1>Run ${run.id} · ${windowLabel(run)}</h1>
         <p class="muted"><span class="status ${run.status}">${run.status}</span>${run.dry_run ? ' · dry run' : ''}${run.fixture ? ` · fixture ${run.fixture}` : ''} · started ${run.started_at}${run.finished_at ? ` · finished ${run.finished_at}` : ''} · ${run.tool_calls} tool calls · ${run.followups} follow-ups${run.error ? ` · ${run.error}` : ''}</p>
         <h2>Findings</h2>${findingsTable(report)}
         ${report?.notes ? html`<h2>Agent notes</h2><div class="card"><pre>${report.notes}</pre></div>` : ''}
@@ -356,6 +435,11 @@ export function createApp(deps: AppDeps): express.Express {
   return app
 }
 
+/** The days a run checked: one date, or "start to end" for a week or a month. */
+function windowLabel(r: { date: string; start_date: string | null }): string {
+  return r.start_date && r.start_date !== r.date ? `${r.start_date} to ${r.date}` : r.date
+}
+
 function findingsTable(report: RunReport | null): Html {
   if (!report) return html`<p class="muted">No report.</p>`
   if (report.findings.length === 0) return html`<p class="muted">No findings: nothing looked abnormal.</p>`
@@ -372,7 +456,7 @@ function runsTable(runs: ReturnType<Repo['recentRuns']>): Html {
   if (runs.length === 0) return html`<p class="muted">No runs yet.</p>`
   return html`<table data-sortable><thead><tr><th data-sort="num" class="num">Run</th><th data-sort="text">Day checked</th><th data-sort="text">Status</th><th data-sort="num" class="num">Tool calls</th><th class="num">🔴</th><th class="num">🟠</th><th class="num">⚪</th><th>Mode</th><th>Started (UTC)</th></tr></thead><tbody>
   ${runs.map(
-    (r) => html`<tr><td class="num"><a href="/runs/${r.id}">${r.id}</a></td><td>${r.date}</td><td><span class="status ${r.status}">${r.status}</span></td><td class="num">${r.tool_calls}</td><td class="num">${r.red}</td><td class="num">${r.orange}</td><td class="num">${r.white}</td><td>${r.fixture ? `fixture ${r.fixture}` : r.dry_run ? 'dry run' : 'live'}</td><td class="muted">${r.started_at.slice(0, 16).replace('T', ' ')}</td></tr>`,
+    (r) => html`<tr><td class="num"><a href="/runs/${r.id}">${r.id}</a></td><td>${windowLabel(r)}</td><td><span class="status ${r.status}">${r.status}</span></td><td class="num">${r.tool_calls}</td><td class="num">${r.red}</td><td class="num">${r.orange}</td><td class="num">${r.white}</td><td>${r.fixture ? `fixture ${r.fixture}` : r.dry_run ? 'dry run' : 'live'}</td><td class="muted">${r.started_at.slice(0, 16).replace('T', ' ')}</td></tr>`,
   )}</tbody></table>`
 }
 
@@ -418,6 +502,46 @@ function connectScript(defaultChannel: string): string {
       .then(function (d) { say('tmsg', d.ok ? 'Sent.' : d.error); })
       .catch(function () { say('tmsg', 'Request failed'); })
       .then(function () { setTimeout(function () { btn.disabled = false; }, 10000); });
+  };
+})();`
+}
+
+function scheduleScript(): string {
+  return `
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function toggle() {
+    var f = $('frequency').value;
+    $('wd-wrap').style.display = f === 'weekly' ? '' : 'none';
+    $('md-wrap').style.display = f === 'monthly' ? '' : 'none';
+    $('time').disabled = f === 'off';
+  }
+  $('frequency').onchange = toggle; toggle();
+  function show(d) {
+    $('desc').innerHTML = ''; var b = document.createElement('b'); b.textContent = d.description; $('desc').appendChild(b);
+    $('next').textContent = d.next ? d.next.date + ' at ' + d.next.time + ' IST' : 'none';
+    $('last').textContent = d.lastFired || 'never';
+  }
+  $('save').onclick = function () {
+    var btn = $('save'); if (btn.disabled) return; btn.disabled = true; $('msg').textContent = 'Saving…';
+    fetch('/admin/schedule', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frequency: $('frequency').value, time: $('time').value || '09:00', weekday: Number($('weekday').value), monthday: Number($('monthday').value) }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) { if (x.ok) { show(x.d); $('msg').textContent = 'Saved.'; } else { $('msg').textContent = x.d.error || 'Could not save'; } })
+      .catch(function () { $('msg').textContent = 'Request failed'; })
+      .then(function () { btn.disabled = false; });
+  };
+  $('run').onclick = function () {
+    var btn = $('run'); if (btn.disabled) return; btn.disabled = true; $('rmsg').textContent = 'Starting…';
+    fetch('/admin/agent-run', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ period: $('rperiod').value, dryRun: $('rdry').checked }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (x.ok) { $('rmsg').textContent = ''; var a = document.createElement('a'); a.href = '/runs/' + x.d.run.id; a.textContent = 'Run ' + x.d.run.id + ' started: open it'; $('rmsg').appendChild(a); }
+        else { $('rmsg').textContent = x.d.error || 'Could not start'; }
+      })
+      .catch(function () { $('rmsg').textContent = 'Request failed'; })
+      .then(function () { setTimeout(function () { btn.disabled = false; }, 5000); });
   };
 })();`
 }

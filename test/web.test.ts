@@ -18,8 +18,8 @@ function setup(over: Record<string, string> = {}, extra: { setupNotice?: string;
   })
   const repo = createRepo(openDb(':memory:'))
   const runner = {
-    start: vi.fn(async (o: { date: string; dryRun: boolean; fixture?: string | null }) =>
-      repo.createRun({ date: o.date, startedAt: 'now', dryRun: o.dryRun, fixture: o.fixture ?? null }),
+    start: vi.fn(async (o: { date: string; startDate?: string | null; period?: 'day' | 'week' | 'month'; dryRun: boolean; fixture?: string | null }) =>
+      repo.createRun({ date: o.date, startedAt: 'now', dryRun: o.dryRun, fixture: o.fixture ?? null, period: o.period, startDate: o.startDate }),
     ),
     onWebhook: vi.fn(async () => {}),
   } as unknown as Runner
@@ -69,7 +69,7 @@ describe('dashboard and admin', () => {
     const { app, runner } = setup()
     const res = await request(app).post('/admin/agent-run').send({ dryRun: true })
     expect(res.body.run).toMatchObject({ date: '2026-12-14', dry_run: true })
-    expect(runner.start).toHaveBeenCalledWith({ date: '2026-12-14', dryRun: true, fixture: null })
+    expect(runner.start).toHaveBeenCalledWith({ date: '2026-12-14', startDate: '2026-12-14', period: 'day', dryRun: true, fixture: null })
     expect((await request(app).post('/admin/agent-run').send({ date: '14/12/2026' })).status).toBe(400)
     expect((await request(app).post('/admin/agent-run').send({ fixture: '../etc/passwd' })).status).toBe(400)
   })
@@ -126,14 +126,19 @@ describe('hosting (Embarko)', () => {
     expect(local).toMatchObject({ LISTEN_PORT: 8080, DB_PATH: './data/plug-health.sqlite' })
   })
 
-  it('the daily task needs Bearer CRON_SECRET and starts one run for yesterday', async () => {
+  it('the tick needs Bearer CRON_SECRET and starts one run for yesterday when the default daily schedule is due', async () => {
     const { app, runner } = setup({ CRON_SECRET: 'cron-secret-123' })
     expect((await request(app).get('/tasks/daily-agent-run')).status).toBe(401)
     expect((await request(app).get('/tasks/daily-agent-run').set('authorization', 'Bearer wrong')).status).toBe(401)
     const ok = await request(app).get('/tasks/daily-agent-run').set('authorization', 'Bearer cron-secret-123')
     expect(ok.status).toBe(202)
-    expect(ok.text).toMatch(/Started agent run \d+ for 2026-12-14/)
-    expect(runner.start).toHaveBeenCalledWith({ date: '2026-12-14', dryRun: false })
+    expect(ok.text).toMatch(/Started agent run \d+ \(day, 2026-12-14 to 2026-12-14\)/)
+    expect(runner.start).toHaveBeenCalledWith({ date: '2026-12-14', startDate: '2026-12-14', period: 'day', dryRun: false })
+    // the same firing never starts twice, however often the host ticks
+    const again = await request(app).get('/tasks/tick').set('authorization', 'Bearer cron-secret-123')
+    expect(again.status).toBe(200)
+    expect(again.text).toMatch(/not due/)
+    expect(runner.start).toHaveBeenCalledTimes(1)
   })
 
   it('the daily task is refused when the host set no CRON_SECRET', async () => {
@@ -217,5 +222,93 @@ describe('admin probe', () => {
     expect(res.body.windows[0]).toMatchObject({ startTime: '2026-12-14', endTime: '2026-12-14', slack_runs: 0 })
     expect(res.body.windows[2]).toMatchObject({ startTime: '2026-12-14', endTime: '2026-12-15', slack_runs: 100 })
     expect((await request(app).get('/admin/probe?day=nope').auth('admin', 'pw-123456')).status).toBe(400)
+  })
+})
+
+describe('schedule page and API', () => {
+  const auth = { user: 'admin', pass: 'pw-123456' }
+  const withPw = { DASHBOARD_PASSWORD: 'pw-123456' }
+
+  it('needs the password and shows the default schedule (daily 09:00 IST) first', async () => {
+    const { app } = setup(withPw)
+    expect((await request(app).get('/schedule')).status).toBe(401)
+    expect((await request(app).get('/admin/schedule')).status).toBe(401)
+    const res = await request(app).get('/admin/schedule').auth(auth.user, auth.pass)
+    expect(res.body.schedule).toEqual({ frequency: 'daily', time: '09:00', weekday: 1, monthday: 1 })
+    expect(res.body.description).toBe('Runs every day at 09:00 IST and checks yesterday.')
+    const page = await request(app).get('/schedule').auth(auth.user, auth.pass)
+    expect(page.status).toBe(200)
+    expect(page.text).toContain('Runs every day at 09:00 IST')
+    expect(page.text).toContain('href="/schedule"')
+  })
+
+  it('saves daily, weekly and monthly choices and reads them back', async () => {
+    const { app } = setup(withPw)
+    const save = (body: unknown) => request(app).post('/admin/schedule').auth(auth.user, auth.pass).send(body as object)
+    const d = await save({ frequency: 'daily', time: '22:00' })
+    expect(d.body).toMatchObject({ ok: true, description: 'Runs every day at 22:00 IST and checks yesterday.', next: { date: '2026-12-15', time: '22:00' } })
+    const w = await save({ frequency: 'weekly', time: '22:00', weekday: 0 })
+    expect(w.body.description).toMatch(/every Sunday at 22:00 IST/)
+    expect(w.body.next).toEqual({ date: '2026-12-20', time: '22:00' })
+    const m = await save({ frequency: 'monthly', time: '22:00', monthday: 1 })
+    expect(m.body.next).toEqual({ date: '2027-01-01', time: '22:00' })
+    const off = await save({ frequency: 'off' })
+    expect(off.body.next).toBeNull()
+    const got = await request(app).get('/admin/schedule').auth(auth.user, auth.pass)
+    expect(got.body.schedule.frequency).toBe('off')
+    expect((await request(app).get('/schedule').auth(auth.user, auth.pass)).text).toContain('Scheduled runs are off')
+  })
+
+  it('refuses bad input with 400 and a reason, and plain form posts', async () => {
+    const { app } = setup(withPw)
+    const bad = await request(app).post('/admin/schedule').auth(auth.user, auth.pass).send({ frequency: 'hourly' })
+    expect(bad.status).toBe(400)
+    expect(bad.body.error).toMatch(/frequency/)
+    expect((await request(app).post('/admin/schedule').auth(auth.user, auth.pass).send({ frequency: 'monthly', monthday: 31 })).status).toBe(400)
+    expect((await request(app).post('/admin/schedule').auth(auth.user, auth.pass).send({ frequency: 'daily', time: '25:00' })).status).toBe(400)
+    // a cross-site form post is not JSON, so it is never read as a schedule
+    const form = await request(app).post('/admin/schedule').auth(auth.user, auth.pass).type('form').send('frequency=off')
+    expect(form.status).toBe(400)
+  })
+
+  it('the tick follows the saved schedule: nothing at 09:30 when it is set to 22:00', async () => {
+    const { app, runner } = setup({ ...withPw, CRON_SECRET: 'cron-secret-123' })
+    await request(app).post('/admin/schedule').auth(auth.user, auth.pass).send({ frequency: 'weekly', time: '22:00', weekday: 3 })
+    const res = await request(app).get('/tasks/tick').set('authorization', 'Bearer cron-secret-123')
+    expect(res.status).toBe(200)
+    expect(res.text).toMatch(/No run: not due/)
+    expect(runner.start).not.toHaveBeenCalled()
+  })
+
+  it('runs now for a week or a month through the same endpoint, and rejects other periods', async () => {
+    const { app, runner } = setup(withPw)
+    const week = await request(app).post('/admin/agent-run').auth(auth.user, auth.pass).send({ period: 'week', dryRun: true })
+    expect(week.body.run).toMatchObject({ period: 'week', date: '2026-12-14', start_date: '2026-12-08', dry_run: true })
+    expect(runner.start).toHaveBeenCalledWith({ date: '2026-12-14', startDate: '2026-12-08', period: 'week', dryRun: true, fixture: null })
+    const month = await request(app).post('/admin/agent-run').auth(auth.user, auth.pass).send({ period: 'month', date: '2026-12-14', dryRun: true })
+    expect(month.body.run).toMatchObject({ period: 'month', start_date: '2026-11-15' })
+    expect((await request(app).post('/admin/agent-run').auth(auth.user, auth.pass).send({ period: 'year' })).status).toBe(400)
+    expect((await request(app).post('/admin/agent-run').auth(auth.user, auth.pass).send({ period: 'week', fixture: 'airtable-2026-12' })).status).toBe(400)
+  })
+
+  it('the runs page shows the window of a weekly run', async () => {
+    const { app, repo } = setup(withPw)
+    const run = repo.createRun({ date: '2026-12-13', startedAt: '2026-12-14T16:30:00Z', dryRun: false, fixture: null, period: 'week', startDate: '2026-12-07' })
+    const list = await request(app).get('/runs').auth(auth.user, auth.pass)
+    expect(list.text).toContain('2026-12-07 to 2026-12-13')
+    const one = await request(app).get(`/runs/${run.id}`).auth(auth.user, auth.pass)
+    expect(one.text).toContain('2026-12-07 to 2026-12-13')
+  })
+})
+
+describe('admin probe grid', () => {
+  it('returns every start/end pair between two dates', async () => {
+    const topPlugsRaw = vi.fn(async () => [{ rowid: 'rowbu58rc', name: 'Slack', status: 'published', total_count: 5, failed_count: 1 }])
+    const { app } = setup({ DASHBOARD_PASSWORD: 'pw-123456' }, { analytics: { topPlugsRaw } })
+    const res = await request(app).get('/admin/probe?grid=1&from=2026-12-13&to=2026-12-15').auth('admin', 'pw-123456')
+    expect(res.status).toBe(200)
+    expect(res.body.cells).toHaveLength(6) // 3 dates: 3 + 2 + 1 pairs
+    expect(res.body.cells[0]).toMatchObject({ startTime: '2026-12-13', endTime: '2026-12-13', slack_runs: 5 })
+    expect((await request(app).get('/admin/probe?grid=1&from=2026-12-01&to=2026-12-15').auth('admin', 'pw-123456')).status).toBe(400)
   })
 })

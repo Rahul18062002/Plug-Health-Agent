@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS memory (
 
 CREATE TABLE IF NOT EXISTS agent_runs (
   id            INTEGER PRIMARY KEY,
+  -- date is the LAST day checked; start_date is the first (NULL = the same day); period is the kind of run.
   date          TEXT NOT NULL,
   started_at    TEXT NOT NULL,
   finished_at   TEXT,
@@ -42,6 +43,8 @@ CREATE TABLE IF NOT EXISTS agent_runs (
                 CHECK (status IN ('running', 'completed', 'completed_no_report', 'incomplete', 'failed')),
   dry_run       INTEGER NOT NULL DEFAULT 0,
   fixture       TEXT,
+  period        TEXT NOT NULL DEFAULT 'day' CHECK (period IN ('day', 'week', 'month')),
+  start_date    TEXT,
   thread_id     TEXT NOT NULL,
   message_id    TEXT,
   followups     INTEGER NOT NULL DEFAULT 0,

@@ -35,3 +35,8 @@ export function windowBefore(date: string, days: number): { from: string; to: st
 export function windowEnding(date: string, days: number): { from: string; to: string } {
   return { from: addDays(date, -(days - 1)), to: date }
 }
+
+/** How many days `start`..`end` holds, both included. */
+export function daysInclusive(start: string, end: string): number {
+  return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1
+}

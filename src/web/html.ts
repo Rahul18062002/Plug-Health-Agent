@@ -88,7 +88,7 @@ document.querySelectorAll('table[data-sortable]').forEach(function (t) {
 export function page(title: string, body: Html, extraScript = ''): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Plug Health</title><style>${STYLE}</style></head><body>
-<header><b>Plug Health</b><a href="/">Overview</a><a href="/runs">Runs</a><a href="/memory">Memory</a><a href="/connect-slack">Slack</a></header>
+<header><b>Plug Health</b><a href="/">Overview</a><a href="/runs">Runs</a><a href="/memory">Memory</a><a href="/schedule">Schedule</a><a href="/connect-slack">Slack</a></header>
 <main>${body.value}</main><script>${SORT_SCRIPT}${extraScript}</script></body></html>`
 }
 

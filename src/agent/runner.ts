@@ -28,7 +28,11 @@ export interface RunnerDeps {
 }
 
 export interface StartOptions {
+  /** The LAST day checked. */
   date: string
+  /** The first day checked; omit for a one-day run. */
+  startDate?: string | null
+  period?: 'day' | 'week' | 'month'
   dryRun: boolean
   /** Fixture name for evals: analytics answer from fixtures/<name>.json; implies dry run. */
   fixture?: string | null
@@ -44,6 +48,10 @@ export interface AiWebhookBody {
 export const WEBHOOK_SECRET_HEADER = 'x-webhook-secret'
 
 export class RunnerError extends Error {}
+
+function promptRun(run: AgentRunRow, maxToolCalls: number) {
+  return { date: run.date, startDate: run.start_date, period: run.period, maxToolCalls, dryRun: run.dry_run === 1 }
+}
 
 /** Deep-redacts every string of the agent's report before it is stored. */
 function redactDeep(value: unknown): unknown {
@@ -80,7 +88,7 @@ export function createRunner(deps: RunnerDeps) {
     const { messageId } = await c.ai.sendWebhook({
       message,
       threadId: run.thread_id,
-      prompt: systemPrompt({ date: run.date, maxToolCalls: deps.maxToolCalls, dryRun: run.dry_run === 1 }),
+      prompt: systemPrompt(promptRun(run, deps.maxToolCalls)),
       model: deps.model,
       jsonSchema: REPORT_SCHEMA as unknown as { name: string; schema: Record<string, unknown>; strict: boolean },
       tools: buildExtraTools({ publicBaseUrl: c.base, toolsSecret: c.toolsSecret, runId: run.id }),
@@ -98,9 +106,16 @@ export function createRunner(deps: RunnerDeps) {
     const running = repo.runningRun()
     if (running) throw new RunnerError(`Run ${running.id} is still running; one run at a time.`)
     const dryRun = opts.dryRun || Boolean(opts.fixture)
-    const run = repo.createRun({ date: opts.date, startedAt: now().toISOString(), dryRun, fixture: opts.fixture ?? null })
+    const run = repo.createRun({
+      date: opts.date,
+      startedAt: now().toISOString(),
+      dryRun,
+      fixture: opts.fixture ?? null,
+      period: opts.period ?? 'day',
+      startDate: opts.startDate ?? null,
+    })
     try {
-      await send(run, startMessage({ date: run.date, maxToolCalls: deps.maxToolCalls, dryRun }))
+      await send(run, startMessage(promptRun(run, deps.maxToolCalls)))
       logger.info(`Agent run ${run.id} started for ${run.date}${dryRun ? ' (dry run)' : ''}${opts.fixture ? ` on fixture ${opts.fixture}` : ''}`)
     } catch (error) {
       await finish(run.id, { status: 'failed', error: errorText(error) })

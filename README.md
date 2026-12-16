@@ -1,6 +1,7 @@
 # Plug Health Agent (viaSocket)
 
-An AI agent that keeps viaSocket's live plugs healthy. Once a day (09:00 IST) it wakes up, looks at the whole
+An AI agent that keeps viaSocket's live plugs healthy. On the schedule the team picks on the dashboard (daily,
+weekly or monthly, at a time of day in IST; 09:00 daily until changed) it wakes up, looks at the whole
 fleet, decides which plugs look abnormal against what is normal for each one, investigates them with read-only
 tools (error codes, redacted failed-run samples, the plug's code, web search for changelogs and status pages),
 alerts Slack only when the team must act, posts one daily summary, and keeps notes in its memory for next time.
@@ -113,8 +114,8 @@ docker compose exec plug-health node dist/cli/liveTest.js
 ### 4. Or host it on Embarko (no Docker)
 
 The app runs as-is on [Embarko](https://embarko.ai): it listens on `PORT` (0.0.0.0), keeps SQLite under `DATA_DIR`,
-and `embarko.json` declares the daily wake-up as an Embarko schedule (`GET /tasks/daily-agent-run` at 09:00
-Asia/Kolkata, checked with Embarko's `CRON_SECRET`); with `CRON_SECRET` set, no in-process timer runs.
+and `embarko.json` declares a 15-minute schedule check (`GET /tasks/tick`, checked with Embarko's `CRON_SECRET`); the run
+schedule itself is chosen on the dashboard's Schedule page. With `CRON_SECRET` set, no in-process timer runs.
 
 - Deploy: pack the folder without `node_modules`, `.git`, `.env*`, `dist`, `data` and the Docker files, and POST it to
   `https://ship.embarko.ai/apps` with your Embarko key (see https://embarko.ai/docs/quickstart.md).
@@ -129,7 +130,7 @@ Asia/Kolkata, checked with Embarko's `CRON_SECRET`); with `CRON_SECRET` set, no 
 
 | Command | What it does |
 | --- | --- |
-| `npm run agent [-- --date=YYYY-MM-DD] [--dry-run] [--wait]` | Starts one agent run in the running service (default: yesterday IST). |
+| `npm run agent [-- --date=YYYY-MM-DD] [--dry-run] [--wait]` | Starts one agent run in the running service (default: yesterday IST). Weekly/monthly runs: `POST /admin/agent-run` with `{"period":"week"}` or `"month"`. |
 | `npm run eval [-- --fixture=airtable-2026-12]` | Runs the real agent on recorded data (dry) and checks the outcome. |
 | `npm run startup-check` | The `/oauth/v1/me` org check alone. |
 | `npm run live-test [-- --ai-basic] [--ai-tool] [--slack]` | Real calls: AI JSON answer, AI calling one of our tools, one Slack post. |
@@ -141,6 +142,10 @@ Asia/Kolkata, checked with Embarko's `CRON_SECRET`); with `CRON_SECRET` set, no 
 - `/runs/:id`: the run's findings, its Slack posts as sent (redacted), and the full **tool-call trace**: how it reasoned.
 - `/memory`: the agent's notes.
 - `/plug/:id`: daily error rate per version over 30 days, and the agent's notes on that plug.
+- `/schedule`: choose off / daily / weekly / monthly and the time (IST), see the next run, or run now (dry run or real).
+  Saving takes effect at once, with no redeploy. A run checks complete days only: daily = yesterday, weekly = the 7 days
+  ending yesterday, monthly = from the same day last month to yesterday. The host calls `GET /tasks/tick` every
+  15 minutes (`embarko.json`); the tick starts a run only when the saved schedule says one is due, once per firing.
 - `/connect-slack`: connect Slack, pick the channel, send a test.
 
 ## Rotating secrets
