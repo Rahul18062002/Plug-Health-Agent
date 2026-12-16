@@ -116,3 +116,31 @@ describe('saveSchedule', () => {
     expect(scheduleStatus(repo, ist('2026-12-16', '10:00')).next).toEqual({ date: '2026-12-18', time: '22:00' })
   })
 })
+
+import { initSchedule } from '../src/agent/scheduler.js'
+
+describe('initSchedule (first start of a database that never had a schedule)', () => {
+  it('after 09:00 it marks today as done, so the first tick does not start a second run', async () => {
+    const { repo, runner, start } = setup()
+    expect(initSchedule(repo, ist('2026-12-16', '16:51'))).toBe(true)
+    expect((await scheduleTick({ repo, runner, now: () => ist('2026-12-16', '16:51') })).started).toBe(false)
+    expect((await scheduleTick({ repo, runner, now: () => ist('2026-12-16', '23:45') })).started).toBe(false)
+    expect(start).not.toHaveBeenCalled()
+    expect((await scheduleTick({ repo, runner, now: () => ist('2026-12-17', '09:00') })).started).toBe(true)
+  })
+
+  it('before 09:00 it leaves today\'s run to happen at 09:00', async () => {
+    const { repo, runner, start } = setup()
+    initSchedule(repo, ist('2026-12-16', '07:00'))
+    expect((await scheduleTick({ repo, runner, now: () => ist('2026-12-16', '07:15') })).started).toBe(false)
+    expect((await scheduleTick({ repo, runner, now: () => ist('2026-12-16', '09:00') })).started).toBe(true)
+    expect(start).toHaveBeenCalledTimes(1)
+  })
+
+  it('never changes a schedule the team already saved', () => {
+    const { repo } = setup()
+    saveSchedule(repo, { frequency: 'weekly', time: '22:00', weekday: 5, monthday: 1 }, ist('2026-12-16', '10:00'))
+    expect(initSchedule(repo, ist('2026-12-17', '10:00'))).toBe(false)
+    expect(loadSchedule(repo)).toMatchObject({ frequency: 'weekly', weekday: 5 })
+  })
+})

@@ -1,6 +1,6 @@
 import cron from 'node-cron'
 import { loadDotEnv, readEnv } from './config/env.js'
-import { scheduleTick } from './agent/scheduler.js'
+import { initSchedule, scheduleTick } from './agent/scheduler.js'
 import { TIME_ZONE } from './lib/dates.js'
 import { log } from './log.js'
 import { buildService, startupCheck } from './service.js'
@@ -17,6 +17,7 @@ async function main() {
   loadDotEnv()
   const env = readEnv()
   const svc = buildService(env)
+  if (initSchedule(svc.repo, new Date())) log.info('No schedule was saved yet: saved the default (daily at 09:00 IST)')
 
   let setupNotice: string | null = null
   if (!process.env.VIASOCKET_AGENT_TOKEN?.trim()) {

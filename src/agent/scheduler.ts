@@ -1,5 +1,5 @@
 import type { Repo } from '../db/db.js'
-import { dueNow, istParts, nextRun, parseStoredSchedule, type Schedule, type Window } from '../lib/schedule.js'
+import { DEFAULT_SCHEDULE, dueNow, istParts, nextRun, parseStoredSchedule, type Schedule, type Window } from '../lib/schedule.js'
 import type { Runner } from './runner.js'
 
 /**
@@ -32,6 +32,17 @@ export function saveSchedule(repo: Repo, schedule: Schedule, now: Date): void {
   const [h, m] = schedule.time.split(':').map(Number)
   if (p.minutes >= h! * 60 + m!) repo.setSetting(LAST_FIRED_SETTING, p.date)
   else repo.deleteSetting(LAST_FIRED_SETTING)
+}
+
+/**
+ * At startup: a database that has never had a schedule saved gets the default one saved now. This matters on the first
+ * start of a version that has schedules, on a database whose daily run already happened today under the old
+ * 09:00 timer: saving marks today as done, so the first tick does not start a second run.
+ */
+export function initSchedule(repo: Repo, now: Date): boolean {
+  if (repo.getSetting(SCHEDULE_SETTING) !== undefined) return false
+  saveSchedule(repo, { ...DEFAULT_SCHEDULE }, now)
+  return true
 }
 
 export function scheduleStatus(repo: Repo, now: Date) {
